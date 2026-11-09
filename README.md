@@ -1,3 +1,5 @@
+<div align="center">
+
 # Writer Studio
 
 **Long-form writing studio — science, fiction, screenplays, research. Outline, manuscript, voice, and agents in one workspace.**
@@ -5,6 +7,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](./LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A1-ec4899?style=flat-square)](https://dirgha.ai/contribute)
 
+</div>
 ---
 
 Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, or LaTeX.
