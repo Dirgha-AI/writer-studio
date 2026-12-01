@@ -3,7 +3,7 @@ Thanks for contributing.
 
 Before opening this PR, please:
 
-1. Read CONTRIBUTING.md for the DCO, CLA, and commit conventions.
+1. Read CONTRIBUTING.md for the commit conventions.
 2. Keep the change focused — one concern per PR.
 3. Make sure tests and lint are green locally.
 4. Sign your commits (`git commit -s`).
@@ -37,7 +37,7 @@ Before opening this PR, please:
 ## Checklist
 
 - [ ] Commits are signed (`git commit -s`) with a DCO line
-- [ ] If this is my first PR, my CLA is on file
+- [ ] `npm run typecheck` passes
 - [ ] No secrets, API keys, or personal data in the diff
 - [ ] Updated CHANGELOG or equivalent if user-visible
 

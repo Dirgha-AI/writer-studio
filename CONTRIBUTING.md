@@ -4,9 +4,7 @@ Thanks for helping. Writer Studio is open-source writing infrastructure.
 
 ## Before your first PR
 
-Include in your PR description:
-> I have read and agree to the Dirgha AI Contributor License Agreement
-> at CLA.md, and I submit this Contribution under those terms.
+Run `npm run typecheck` and make sure it reports zero TypeScript errors.
 
 ## What belongs here
 

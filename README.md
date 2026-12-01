@@ -28,7 +28,7 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 | **RAG** | `/api/writer/rag` | PDF upload + Qdrant vector search + AI chat over docs |
 | **References** | `/api/writer/references` | Citation manager (BibTeX import, DOI fetch) |
 | **Research Items** | `/api/writer/research-items` | Web search, source analysis, AI synthesis |
-| **Autocomplete** | `/api/writer/autocomplete` | Ghost-text AI completions (800ms debounce) |
+| **Autocomplete** | `/api/writer/autocomplete` | Ghost-text AI completions |
 | **Worldbuilding** | `/api/writer/worldbuilding` | Entity extraction + behavior simulation |
 | **Story Universes** | `/api/writer/story-universes` | Story universe CRUD |
 | **Story Scenes** | `/api/writer/story-scenes` | Scene management + AI generation |
@@ -146,7 +146,6 @@ story_scenes              -- scene library
 ```
 
 Tables are created by the route files on first use (each has an `ensureSchema()` call).
-Or run `npm run migrate` to initialize all tables upfront (script in `scripts/`).
 
 ## Source structure
 
@@ -236,7 +235,7 @@ See [`LICENSE`](./LICENSE) and [`NOTICE.md`](./NOTICE.md) for the full legal tex
 - **Questions** — open a [Discussion](https://github.com/Dirgha-AI/writer-studio/discussions) rather than an issue.
 - **Security** — email `hello@dirgha.ai` *(include `SECURITY` in the subject line)*. Do NOT file a public issue for vulnerabilities.
 - **Sponsor** — [dirgha.ai/about](https://dirgha.ai/about) · [OpenCollective](https://opencollective.com/dirgha).
-- **First-time contributor?** Your first PR will ask you to sign the CLA (see [`CLA.md`](./CLA.md)). Small doc fixes don't need one.
+- **First-time contributor?** Small doc fixes don't need any paperwork.
 
 ## Links
 
