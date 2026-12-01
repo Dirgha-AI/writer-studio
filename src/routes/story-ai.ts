@@ -16,7 +16,7 @@ import { buildWriterContext } from '../services/writer-context-builder';
 async function checkAndDeductCredits(userId: string, cost: number, purpose: string): Promise<string | null> {
   const result = await neonQuery('SELECT ai_credits FROM profiles WHERE id = $1 LIMIT 1', [userId]);
   const profile = result.rows[0];
-  if (profile && profile.ai_credits < cost) return 'Insufficient credits. Top up at app.dirgha.ai/credits';
+  if (profile && profile.ai_credits < cost) return 'Insufficient credits. Top up at dirgha.ai/app';
   await deductAiCredits(userId, cost, purpose).catch(console.error);
   return null;
 }

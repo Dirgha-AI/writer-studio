@@ -141,7 +141,7 @@ exportRoutes.post('/documents/:id/share', async (c) => {
         meta.shareCreatedAt = new Date().toISOString();
         await neon.query(`UPDATE writer_documents SET metadata = $1, updated_at = NOW() WHERE id = $2 AND user_id = $3`, [JSON.stringify(meta), docId, user.id]);
     }
-    return c.json({ shareToken: meta.shareToken, shareUrl: `${process.env.APP_URL || 'https://app.dirgha.ai'}/shared/${meta.shareToken}`, createdAt: meta.shareCreatedAt });
+    return c.json({ shareToken: meta.shareToken, shareUrl: `${process.env.APP_URL || 'https://dirgha.ai/app'}/shared/${meta.shareToken}`, createdAt: meta.shareCreatedAt });
 });
 
 exportRoutes.delete('/documents/:id/share', async (c) => {

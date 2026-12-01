@@ -4,10 +4,10 @@
   "description": "Open-source writing studio API \u2014 documents, research, AI co-writing, binder, manuscript, screenplay, voice, and RAG.",
   "license": "Apache-2.0",
   "author": "Salik Shah <salik@dirgha.ai>",
-  "homepage": "https://dirgha.ai/writer",
+  "homepage": "https://dirgha.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dirghaai/writer-studio.git"
+    "url": "https://github.com/Dirgha-AI/writer-studio.git"
   },
   "type": "module",
   "main": "dist/server.js",
@@ -50,7 +50,7 @@
     "typescript": "^5.0.0"
   },
   "bugs": {
-    "url": "https://github.com/dirghaai/writer-studio/issues"
+    "url": "https://github.com/Dirgha-AI/writer-studio/issues"
   },
   "engines": {
     "node": ">=20.0.0"

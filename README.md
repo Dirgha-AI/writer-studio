@@ -5,7 +5,7 @@
 **Long-form writing studio — science, fiction, screenplays, research. Outline, manuscript, voice, and agents in one workspace.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](./LICENSE)
-[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A1-ec4899?style=flat-square)](https://dirgha.ai/contribute)
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A1-ec4899?style=flat-square)](https://dirgha.ai/about)
 
 </div>
 ---
@@ -46,7 +46,7 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 ## Quick start
 
 ```bash
-git clone https://github.com/dirghaai/writer-studio.git
+git clone https://github.com/Dirgha-AI/writer-studio.git
 cd writer-studio
 npm install
 
@@ -206,10 +206,11 @@ This repo is one of several products under the [Dirgha AI OS](https://github.com
 | Repo | What it does | License |
 |---|---|---|
 | [`Rama-I-Dirgha-AI-OS`](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system. | Apache-2.0 |
-| [`dirgha-code`](https://github.com/Dirgha-AI/dirgha-code) | AI coding agent for your terminal. Your keys, your machine, any model. | FSL-1.1-MIT |
+| [`dirgha`](https://github.com/Dirgha-AI/dirgha) | AI coding agent, loopback gateway, host execution, and MuJoCo robotics harness. | Apache-2.0 |
+| [`lokahi`](https://github.com/Dirgha-AI/lokahi) | Fail-closed runtime policy gate for MCP tool calls and VLA robots. | Apache-2.0 |
 | [`creator-studio`](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization. | Apache-2.0 |
-| [`abundance-protocol`](https://github.com/Dirgha-AI/abundance-protocol) | Decentralized compute and labor network. Rent GPUs, run agents, settle on Bitcoin. | Apache-2.0 |
-| [`arniko`](https://github.com/Dirgha-AI/arniko) | AI security scanner. Every tool, one unified report. | Apache-2.0 |
+| [`abundance`](https://github.com/Dirgha-AI/abundance) | Non-custodial agent spend bounds and payment rails. | Apache-2.0 |
+| [`arniko`](https://github.com/Dirgha-AI/arniko) | Pre-release code, IaC, container, and supply-chain verification scanner. | Apache-2.0 OR MPL-2.0 |
 
 Visit the umbrella org at [github.com/Dirgha-AI](https://github.com/Dirgha-AI) or the product site at [dirgha.ai](https://dirgha.ai).
 
@@ -230,21 +231,21 @@ See [`LICENSE`](./LICENSE) and [`NOTICE.md`](./NOTICE.md) for the full legal tex
 ## Contribute
 
 - **Code** — fork, branch, PR against `main`. Recipes in [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- **Bugs** — file an issue using the [bug template](https://github.com/dirghaai/writer-studio/issues/new?template=bug.md).
-- **Features** — file an issue using the [feature template](https://github.com/dirghaai/writer-studio/issues/new?template=feature.md).
-- **Questions** — open a [Discussion](https://github.com/dirghaai/writer-studio/discussions) rather than an issue.
-- **Security** — email `security@dirgha.ai`. Do NOT file a public issue for vulnerabilities.
-- **Sponsor** — [dirgha.ai/contribute](https://dirgha.ai/contribute) · Lightning, GitHub Sponsors, OpenCollective.
+- **Bugs** — file an issue using the [bug template](https://github.com/Dirgha-AI/writer-studio/issues/new?template=bug.md).
+- **Features** — file an issue using the [feature template](https://github.com/Dirgha-AI/writer-studio/issues/new?template=feature.md).
+- **Questions** — open a [Discussion](https://github.com/Dirgha-AI/writer-studio/discussions) rather than an issue.
+- **Security** — email `hello@dirgha.ai` *(include `SECURITY` in the subject line)*. Do NOT file a public issue for vulnerabilities.
+- **Sponsor** — [dirgha.ai/about](https://dirgha.ai/about) · [OpenCollective](https://opencollective.com/dirgha).
 - **First-time contributor?** Your first PR will ask you to sign the CLA (see [`CLA.md`](./CLA.md)). Small doc fixes don't need one.
 
 ## Links
 
 | | |
 |---|---|
-| Website | [https://dirgha.ai/writer](https://dirgha.ai/writer) |
-| Repository | [github.com/dirghaai/writer-studio](https://github.com/dirghaai/writer-studio) |
-| Issues | [github.com/dirghaai/writer-studio/issues](https://github.com/dirghaai/writer-studio/issues) |
-| Discussions | [github.com/dirghaai/writer-studio/discussions](https://github.com/dirghaai/writer-studio/discussions) |
+| Website | [https://dirgha.ai](https://dirgha.ai) |
+| Repository | [github.com/Dirgha-AI/writer-studio](https://github.com/Dirgha-AI/writer-studio) |
+| Issues | [github.com/Dirgha-AI/writer-studio/issues](https://github.com/Dirgha-AI/writer-studio/issues) |
+| Discussions | [github.com/Dirgha-AI/writer-studio/discussions](https://github.com/Dirgha-AI/writer-studio/discussions) |
 | Security | `security@dirgha.ai` |
 | Enterprise | `enterprise@dirgha.ai` |
 | Press / general | `hello@dirgha.ai` |
@@ -266,11 +267,12 @@ Released under **Apache-2.0** · Copyright © 2026 Dirgha LLC · All third-party
 | Repo | What it does |
 |---|---|
 | [Rama-I-Dirgha-AI-OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system |
-| [dirgha-code](https://github.com/Dirgha-AI/dirgha-code) | AI coding agent for your terminal |
+| [dirgha](https://github.com/Dirgha-AI/dirgha) | Local coding agent, loopback gateway, host execution, and MuJoCo robotics harness |
+| [lokahi](https://github.com/Dirgha-AI/lokahi) | Deterministic policy gate for MCP tool calls and VLA robots |
 | [writer-studio](https://github.com/Dirgha-AI/writer-studio) | Long-form writing studio — science, fiction, screenplays, research |
 | [creator-studio](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization |
-| [abundance-protocol](https://github.com/Dirgha-AI/abundance-protocol) | Decentralized compute and labor network |
-| [arniko](https://github.com/Dirgha-AI/arniko) | AI security scanner — every tool, one unified report |
+| [abundance](https://github.com/Dirgha-AI/abundance) | Non-custodial agent spend bounds and payment rails |
+| [arniko](https://github.com/Dirgha-AI/arniko) | Pre-release code, IaC, container, and supply-chain verification scanner |
 | [.github](https://github.com/Dirgha-AI/.github) | Org profile and community configuration |
 
 - **Live platform:** [dirgha.ai](https://dirgha.ai) — chat, IDE, writer, research, library, marketplace, creator, education, manufacturing
