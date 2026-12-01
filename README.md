@@ -246,8 +246,8 @@ See [`LICENSE`](./LICENSE) and [`NOTICE.md`](./NOTICE.md) for the full legal tex
 | Repository | [github.com/Dirgha-AI/writer-studio](https://github.com/Dirgha-AI/writer-studio) |
 | Issues | [github.com/Dirgha-AI/writer-studio/issues](https://github.com/Dirgha-AI/writer-studio/issues) |
 | Discussions | [github.com/Dirgha-AI/writer-studio/discussions](https://github.com/Dirgha-AI/writer-studio/discussions) |
-| Security | `security@dirgha.ai` |
-| Enterprise | `enterprise@dirgha.ai` |
+| Security | `hello@dirgha.ai` |
+| Enterprise | `hello@dirgha.ai` |
 | Press / general | `hello@dirgha.ai` |
 
 ---
@@ -277,6 +277,6 @@ Released under **Apache-2.0** · Copyright © 2026 Dirgha LLC · All third-party
 
 - **Live platform:** [dirgha.ai](https://dirgha.ai) — chat, IDE, writer, research, library, marketplace, creator, education, manufacturing
 - **Organization:** [github.com/Dirgha-AI](https://github.com/Dirgha-AI)
-- **Partnerships:** [partner@dirgha.ai](mailto:partner@dirgha.ai)
+- **Partnerships:** [hello@dirgha.ai](mailto:hello@dirgha.ai)
 
 *Dirgha — Accelerate Abundance. Built in India, for the world.*
