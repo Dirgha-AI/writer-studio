@@ -1,281 +1,120 @@
 <div align="center">
+  <img src="assets/banner.svg" alt="Writer Studio banner: long-form writing studio for manuscripts and research" width="100%">
+</div>
 
 # Writer Studio
 
-**Long-form writing studio — science, fiction, screenplays, research. Outline, manuscript, voice, and agents in one workspace.**
+Self-hostable long-form writing studio for manuscripts, research, screenplays, and AI-assisted drafting.
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](./LICENSE)
-[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A1-ec4899?style=flat-square)](https://dirgha.ai/about)
+## What is Writer Studio?
 
-</div>
----
+Writer Studio is one self-hostable workspace for long-form writing: papers, novels, screenplays, and research notes. You outline in a nested binder, draft in an editor, consult research and reference material, work with AI assistance from providers you configure, and export finished work to PDF, DOCX, Markdown, LaTeX, or EPUB from a single server you operate.
 
-Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, or LaTeX.
+## Who is it for?
 
-Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVIDIA). Part of the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS).
+- Authors drafting novels, papers, and screenplays who want one workspace instead of five tools.
+- Researchers managing references, research items, and manuscript versions together.
+- Small teams that need a self-hosted writing service with role-based access control.
+- Builders who want document, evaluation, and export APIs they can compose behind their own interface.
 
-## What it does
+## How it works
 
-| Module | Endpoints | Description |
-|--------|-----------|-------------|
-| **Documents** | `/api/writer/documents` | CRUD, semantic search, backlinks |
-| **Projects** | `/api/writer/projects` | Writing project lifecycle (novel, paper, script) |
-| **Binder** | `/api/writer/binder-items` | Scrivener-style nested chapter/scene tree |
-| **Drafts** | `/api/writer/drafts` | Saved AI drafts per document |
-| **Evaluations** | `/api/writer/evaluations` | AI manuscript evaluation + revision suggestions |
-| **Versions** | `/api/writer/versions` | Document version history |
-| **Export** | `/api/writer/export` | PDF, DOCX, Markdown, LaTeX, EPUB |
-| **RAG** | `/api/writer/rag` | PDF upload + Qdrant vector search + AI chat over docs |
-| **References** | `/api/writer/references` | Citation manager (BibTeX import, DOI fetch) |
-| **Research Items** | `/api/writer/research-items` | Web search, source analysis, AI synthesis |
-| **Autocomplete** | `/api/writer/autocomplete` | Ghost-text AI completions |
-| **Worldbuilding** | `/api/writer/worldbuilding` | Entity extraction + behavior simulation |
-| **Story Universes** | `/api/writer/story-universes` | Story universe CRUD |
-| **Story Scenes** | `/api/writer/story-scenes` | Scene management + AI generation |
-| **Story AI** | `/api/writer/story-ai` | PlotEmergence AI narrative engine |
-| **Scientist** | `/api/writer/scientist` | Academic paper outline + methodology generation |
-| **OCR** | `/api/writer/ocr` | Math OCR (photo → LaTeX), document OCR |
-| **OpenAlex** | `/api/writer/openalex` | Academic paper search via OpenAlex API |
-| **Backlinks** | `/api/writer/backlinks` | Document backlink graph |
-| **RBAC** | `/api/writer/rbac` | Role-based access control per project |
-| **Plagiarism** | `/api/writer/plagiarism` | Similarity detection |
-| **Transcribe** | `/api/writer/transcribe` | Audio transcription (Whisper) |
-| **Podcast** | `/api/writer/podcast` | Document-to-podcast generation (TTS) |
-| **Film Studio** | `/api/writer/film-studio` | Script analysis + shot decomposition + render |
+1. Create a writing project and outline it in the binder, a nested chapter and scene tree.
+2. Draft documents and chapters in the editor, with versions, AI drafts, and backlinks tracked per document.
+3. Bring in research: references with citation import, research items, and PDF-grounded question answering.
+4. Use configured AI providers for drafting assistance, evaluation, autocomplete, and story or scientist helpers. The router dispatches by model name prefix to Anthropic, OpenAI, Groq, or NVIDIA.
+5. Export the finished manuscript to PDF, DOCX, Markdown, LaTeX, or EPUB.
 
-## Quick start
+Capability groups include documents, projects, and binder; drafts, evaluations, and versions; export; retrieval, references, and research items; story universes, scenes, and the scientist assistant; OCR, academic search, backlinks, plagiarism similarity, transcription, podcast generation, and film-studio script analysis. Worldbuilding simulation can delegate to the separate MiroFish service over HTTP, and falls back to direct AI simulation when it is not configured.
+
+## Install / quick start
+
+Requires Node.js 20 or newer and a PostgreSQL database.
 
 ```bash
 git clone https://github.com/Dirgha-AI/writer-studio.git
 cd writer-studio
-npm install
+npm ci
 
 # Required
-export DATABASE_URL=postgres://user:pass@host:5432/writer
+export DATABASE_URL=your_database_url_here
 
 # AI providers (at least one)
-export ANTHROPIC_API_KEY=...
-export OPENAI_API_KEY=...
-export GROQ_API_KEY=...
-export NVIDIA_API_KEY=...
+export ANTHROPIC_API_KEY=your_anthropic_api_key_here
+export OPENAI_API_KEY=your_openai_api_key_here
+export GROQ_API_KEY=your_groq_api_key_here
+export NVIDIA_API_KEY=your_nvidia_api_key_here
 
 # Auth
-export WRITER_API_KEYS=key1,key2   # comma-separated allowlist
-# or: WRITER_OPEN=true             # open mode (no auth, dev only)
+export WRITER_API_KEYS=your_api_keys_here
+# or, for local development only:
+export WRITER_OPEN=true
 
 npm run dev
 ```
 
-Server starts on port 3011 (override with `PORT=...`).
+The server starts on port 3011, overridable with the `PORT` variable. Requests carry `Authorization: Bearer your_api_key_here` unless open mode is enabled for local development. Replace the auth middleware with your own identity system when you embed the service.
 
-## Configuration
+Optional integrations (object storage, vector search, and text-to-speech providers) are configured by environment variables documented in the configuration section of the source tree; set only the ones you use.
 
-```bash
-# Database
-DATABASE_URL=postgres://...          # required
+## Trust and limits
 
-# AI providers
-ANTHROPIC_API_KEY=...                # claude-* models
-OPENAI_API_KEY=...                   # gpt-* models + TTS
-GROQ_API_KEY=...                     # llama-* + mixtral models  
-NVIDIA_API_KEY=...                   # minimax-m2.7 + kimi-k2 models
+- Self-hosted means your data stays in your PostgreSQL database and your storage. Provider API keys are read by the server from its environment and belong only there.
+- Never enable `WRITER_OPEN=true` outside local development: it disables authentication.
+- Tables are created by the route files on first use. Back up the database like any other production data store.
+- MiroFish is a separate AGPL-3.0 service. This repository talks to it over HTTP only and never imports its code; do not merge the two codebases.
+- AI assistance depends on the providers you configure. Their availability, pricing, and data terms are yours to manage under your own accounts.
 
-# Auth
-WRITER_API_KEYS=key1,key2,key3       # Bearer token allowlist
-WRITER_OPEN=true                     # disable auth (dev only)
+## How it fits the Dirgha suite
 
-# Optional integrations
-QDRANT_URL=http://localhost:6333     # semantic search
-QDRANT_API_KEY=...
-S3_BUCKET=my-bucket                  # file uploads
-AWS_REGION=us-east-1
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-ELEVENLABS_API_KEY=...               # podcast TTS (ElevenLabs)
-CARTESIA_API_KEY=...                 # podcast TTS (Cartesia)
-MIROFISH_URL=http://localhost:8400   # worldbuilding simulation (AGPL service)
-CORS_ORIGIN=https://your-app.com    # CORS whitelist
-PORT=3011                            # default port
-```
+Writer Studio is an application workspace built on the open Dirgha stack: long-form creation as a self-hostable service, rather than a hosted-only product.
 
-## Auth
+- [Creator Studio](https://github.com/Dirgha-AI/creator-studio) is the companion workspace for publishing and monetizing what gets written here, with a content bridge between the two.
+- [Dirgha](https://github.com/Dirgha-AI/dirgha) provides the local agent runtime that can work against this API from a developer machine.
+- [Lokahi](https://github.com/Dirgha-AI/lokahi) provides the policy gate for tool calls when agents act on manuscripts or research stores.
+- [Dirgha Skills](https://github.com/Dirgha-AI/dirgha-skills) distributes open agent skills, including the writing and content procedures a studio session can load.
 
-Default auth reads `WRITER_API_KEYS`. Each request must include:
+## Frequently asked questions
 
-```http
-Authorization: Bearer <api-key>
-```
+### Which AI providers does Writer Studio support?
 
-Or bypass with `WRITER_OPEN=true` (for local dev only).
+Anthropic, OpenAI, Groq, and NVIDIA models are routed by model name prefix. Configure at least one provider key and request models for that provider.
 
-Replace `src/middleware/auth.ts` to wire in Supabase, Firebase, Better-auth,
-or any other system. The interface is minimal:
+### Is a database required?
 
-```typescript
-export async function getUser(c: Context): Promise<AuthUser | null>
-```
+Yes. Writer Studio stores documents, projects, versions, and research items in PostgreSQL, specified by `DATABASE_URL`.
 
-## AI provider routing
+### How does authentication work?
 
-`src/services/ai-router.ts` dispatches to providers based on model name prefix:
-- `claude-*` → Anthropic
-- `gpt-*` → OpenAI  
-- `llama-*`, `mixtral-*`, `gemma-*` → Groq
-- `minimaxai/*`, `kimi-*`, `deepseek-*` → NVIDIA
+By default, requests must present a bearer token from the `WRITER_API_KEYS` allowlist. The auth middleware is a small replaceable interface if you use an external identity system.
 
-Call any endpoint with `model=claude-3-5-haiku-20241022` or `model=llama-3.3-70b-versatile`
-and the router picks the right provider automatically.
+### Can I export a finished manuscript?
 
-## Database
+Yes. Export supports PDF, DOCX, Markdown, LaTeX, and EPUB from the same workspace, so a draft can move to submission without retyping it.
 
-Writer Studio uses Postgres for document storage. The route files issue raw SQL
-against the following tables:
+### Is the worldbuilding simulation service required?
 
-```sql
-writer_documents          -- document CRUD
-writing_projects          -- project metadata
-writing_project_items     -- binder tree nodes
-writer_drafts             -- AI draft storage
-manuscript_projects       -- academic manuscripts
-manuscript_chapters       -- chapter nodes
-writer_versions           -- version snapshots
-writer_references         -- citation library
-writer_research_items     -- research notes
-story_universes           -- story world definitions
-story_scenes              -- scene library
-```
+No. Without `MIROFISH_URL`, worldbuilding endpoints fall back to direct AI simulation. MiroFish remains a separate service under its own license.
 
-Tables are created by the route files on first use (each has an `ensureSchema()` call).
+## Canonical links
 
-## Source structure
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Security](SECURITY.md)
+- [Support](SUPPORT.md)
+- [License](LICENSE)
+- [Third-party notices](NOTICE.md)
+- [Releases](https://github.com/Dirgha-AI/writer-studio/releases)
 
-```
-src/
-├── server.ts           # Hono server + route registration
-├── config.ts           # Environment config
-├── routes/             # 30 route files (one per domain)
-│   ├── documents.ts    # Document CRUD + search
-│   ├── projects.ts     # Project management
-│   ├── binder-items.ts # Nested chapter/scene tree
-│   ├── rag.ts          # RAG pipeline (PDF → Qdrant → AI chat)
-│   ├── scientist.ts    # Academic writing assistance
-│   ├── film-studio.ts  # Script analysis + shot render
-│   └── ...             # 24 more
-├── services/
-│   ├── neon.ts         # Postgres connection pool
-│   ├── ai-router.ts    # Multi-provider AI streaming
-│   ├── user-docs.ts    # Per-user document indexing
-│   ├── writer-context-builder.ts  # Context assembly for AI calls
-│   ├── exif-strip.ts   # EXIF metadata removal
-│   ├── credits.ts      # Credit deduction hooks
-│   └── qdrant.ts       # Vector search client
-└── middleware/
-    ├── auth.ts          # Auth (replace with your system)
-    └── billing-guard.ts # Billing (replace with your system)
-```
-
-## MiroFish (worldbuilding simulation)
-
-MiroFish is a separate AGPL-3.0 service that runs entity behavior simulation for
-the worldbuilding module. It communicates over HTTP only. When `MIROFISH_URL` is
-not set, the worldbuilding endpoints fall back to direct AI simulation.
-
-Never import MiroFish code directly — AGPL propagation applies to derivative works
-that run as a network service. The bridge file (`src/routes/worldbuilding-mirofish.ts`)
-communicates via HTTP only and is Apache-2.0 licensed.
-
-## Development
-
-```bash
-npm install
-npm run dev          # tsx watch src/server.ts (hot-reload)
-npm run build        # tsc → dist/
-npm run typecheck    # 0 errors
-```
-
-## Contributing
-
-Read [`CONTRIBUTING.md`](./CONTRIBUTING.md). New route adapters (integrations,
-export formats, AI providers) are especially welcome.
-
-## Sister projects in the Dirgha OS
-
-This repo is one of several products under the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) umbrella. Each repo stands on its own; together they compose a full stack for builders.
-
-| Repo | What it does | License |
-|---|---|---|
-| [`Rama-I-Dirgha-AI-OS`](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system. | Apache-2.0 |
-| [`dirgha`](https://github.com/Dirgha-AI/dirgha) | AI coding agent, loopback gateway, host execution, and MuJoCo robotics harness. | Apache-2.0 |
-| [`lokahi`](https://github.com/Dirgha-AI/lokahi) | Fail-closed runtime policy gate for MCP tool calls and VLA robots. | Apache-2.0 |
-| [`creator-studio`](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization. | Apache-2.0 |
-| [`abundance`](https://github.com/Dirgha-AI/abundance) | Non-custodial agent spend bounds and payment rails. | Apache-2.0 |
-| [`arniko`](https://github.com/Dirgha-AI/arniko) | Pre-release code, IaC, container, and supply-chain verification scanner. | Apache-2.0 OR MPL-2.0 |
-
-Visit the umbrella org at [github.com/Dirgha-AI](https://github.com/Dirgha-AI) or the product site at [dirgha.ai](https://dirgha.ai).
-
-## License
-
-**Apache License 2.0** — free for any use: personal, commercial, research, hosted, redistributed. No hidden restrictions, no conversion clause. Full text in [`LICENSE`](./LICENSE).
-
-**Dirgha LLC owns the “Dirgha” name, logo, and product family** as registered trademarks. The code is open — the brand isn't. Forks of this repository must rename the product and remove Dirgha branding before distribution. Reasonable nominative use (“a fork of Writer Studio”) is fine.
-
-See [`LICENSE`](./LICENSE) and [`NOTICE.md`](./NOTICE.md) for the full legal text. Related documents:
-
-- [`SECURITY.md`](./SECURITY.md) — vulnerability disclosure policy.
-- [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) — Contributor Covenant 2.1.
-- [`SUPPORT.md`](./SUPPORT.md) — where to ask for help.
-- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — how to send a PR.
-
-
-## Contribute
-
-- **Code** — fork, branch, PR against `main`. Recipes in [`CONTRIBUTING.md`](./CONTRIBUTING.md).
-- **Bugs** — file an issue using the [bug template](https://github.com/Dirgha-AI/writer-studio/issues/new?template=bug.md).
-- **Features** — file an issue using the [feature template](https://github.com/Dirgha-AI/writer-studio/issues/new?template=feature.md).
-- **Questions** — open a [Discussion](https://github.com/Dirgha-AI/writer-studio/discussions) rather than an issue.
-- **Security** — email `hello@dirgha.ai` *(include `SECURITY` in the subject line)*. Do NOT file a public issue for vulnerabilities.
-- **Sponsor** — [dirgha.ai/about](https://dirgha.ai/about) · [OpenCollective](https://opencollective.com/dirgha).
-- **First-time contributor?** Small doc fixes don't need any paperwork.
-
-## Links
-
-| | |
-|---|---|
-| Website | [https://dirgha.ai](https://dirgha.ai) |
-| Repository | [github.com/Dirgha-AI/writer-studio](https://github.com/Dirgha-AI/writer-studio) |
-| Issues | [github.com/Dirgha-AI/writer-studio/issues](https://github.com/Dirgha-AI/writer-studio/issues) |
-| Discussions | [github.com/Dirgha-AI/writer-studio/discussions](https://github.com/Dirgha-AI/writer-studio/discussions) |
-| Security | `hello@dirgha.ai` |
-| Enterprise | `hello@dirgha.ai` |
-| Press / general | `hello@dirgha.ai` |
+Report vulnerabilities privately to [hello@dirgha.ai](mailto:hello@dirgha.ai) with `SECURITY` in the subject. See [SECURITY.md](SECURITY.md).
 
 ---
 
-**Writer Studio** is part of the Dirgha OS — open-source infrastructure for builders, shipped by a small bootstrapped team.
+<div align="center">
 
-Built by [Dirgha LLC](https://dirgha.ai) in India. Open to the world.
+[Website](https://dirgha.ai) · [GitHub](https://github.com/Dirgha-AI) · [X](https://x.com/salik) · [Sponsor](https://github.com/sponsors/Dirgha-AI) · [Contact](mailto:hello@dirgha.ai)
 
-Released under **Apache-2.0** · Copyright © 2026 Dirgha LLC · All third-party trademarks are property of their owners.
+<sub>Dirgha builds open runtime, security, and payment infrastructure for enterprise agents and robots.</sub>
 
----
-
-## 🌐 The Dirgha Ecosystem
-
-**[Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS)** — the agentic operating system. *Accelerate Abundance.*
-
-| Repo | What it does |
-|---|---|
-| [Rama-I-Dirgha-AI-OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS) | Vision & roadmap for our agentic, sovereign AI operating system |
-| [dirgha](https://github.com/Dirgha-AI/dirgha) | Local coding agent, loopback gateway, host execution, and MuJoCo robotics harness |
-| [lokahi](https://github.com/Dirgha-AI/lokahi) | Deterministic policy gate for MCP tool calls and VLA robots |
-| [writer-studio](https://github.com/Dirgha-AI/writer-studio) | Long-form writing studio — science, fiction, screenplays, research |
-| [creator-studio](https://github.com/Dirgha-AI/creator-studio) | Creator workspace — agents for production, posting, monetization |
-| [abundance](https://github.com/Dirgha-AI/abundance) | Non-custodial agent spend bounds and payment rails |
-| [arniko](https://github.com/Dirgha-AI/arniko) | Pre-release code, IaC, container, and supply-chain verification scanner |
-| [.github](https://github.com/Dirgha-AI/.github) | Org profile and community configuration |
-
-- **Live platform:** [dirgha.ai](https://dirgha.ai) — chat, IDE, writer, research, library, marketplace, creator, education, manufacturing
-- **Organization:** [github.com/Dirgha-AI](https://github.com/Dirgha-AI)
-- **Partnerships:** [hello@dirgha.ai](mailto:hello@dirgha.ai)
-
-*Dirgha — Accelerate Abundance. Built in India, for the world.*
+</div>
