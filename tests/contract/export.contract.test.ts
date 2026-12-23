@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe('export contract', () => {
   it('returns 401 without credentials', async () => {
-    const res = await app.request(exportPath('latex'), exportInit());
+    const res = await app.request(exportPath('latex'), { method: 'POST' });
 
     expect(res.status).toBe(401);
     expect(fakeDb.calls).toHaveLength(0);
