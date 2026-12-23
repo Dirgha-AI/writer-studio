@@ -1,22 +1,40 @@
 /**
  * Writer Scientist — research, outline, draft pipeline
  *
- * POST /scientist/research  — search OpenAlex for papers by topic
+ * POST /scientist/research  — papers by topic (OpenAlex), or a verified deep-research run
  * POST /scientist/outline   — generate a structured academic outline from papers
- * POST /scientist/draft     — stream a full draft via SSE
+ * POST /scientist/draft     — stream a full draft via SSE; a draft drawn from a
+ *                             research run is checked against it before it is accepted
  *
- * Swap providers: change searchPapers() to Semantic Scholar / Tavily,
- * change the model string in generateOutline() / draft, or replace
- * streamChat with any OpenAI-compatible generator.
+ * Two modes, one promise. `mode: "openalex"` is a literature search and nothing
+ * more. `mode: "deep"` runs `dirgha-science research` (env `SCIENCE_BIN`) and
+ * returns a run id; a draft made from that run may not show a citation the run
+ * cannot resolve (PORT-PLAN.md M5). The verifier is services/citations.ts, a
+ * port of the science engine's `citations.citation_errors` semantics.
  *
  * @module writer/scientist
  */
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { getUser } from '../middleware/auth';
+import path from 'node:path';
+import { getUser, type AuthUser } from '../middleware/auth';
 import { checkBilling } from '../middleware/billing-guard';
 import { streamChat, type ChatMessage, type StreamChunk } from '../services/ai-router';
 import { buildWriterContext } from '../services/writer-context-builder';
+import { sourcesFromRun, verifyDraftCitations } from '../services/citations';
+import { materialiseReferences } from '../services/references';
+import {
+  SCIENCE_EXIT,
+  isSafeRunId,
+  newRunId,
+  readResearchRun,
+  runDirFor,
+  runScienceResearch,
+  runsRoot,
+  sourceIdForUrl,
+  writeSynthesis,
+  type ResearchRunPayload,
+} from '../services/science';
 
 export const scientistRoutes = new Hono();
 
@@ -34,6 +52,21 @@ interface Paper {
   abstract: string;
   doi: string | null;
   cited_by_count: number;
+}
+
+type ResearchMode = 'openalex' | 'deep';
+
+interface ResearchBody {
+  topic?: string;
+  mode?: ResearchMode;
+  subquestions?: string[];
+  connectors?: string[];
+  /** Synthesizer answer as JSON — written into the run directory for the engine. */
+  synthesis?: unknown;
+  /** Path to a synthesizer answer already on disk, inside the runs directory. */
+  synthesisJson?: string;
+  maxResults?: number;
+  documentId?: string;
 }
 
 /**
@@ -162,13 +195,136 @@ async function generateOutline(
   return collectStream(gen);
 }
 
+// ── Deep research: the science engine's run, read back ───────────────────────
+
+/** Archived sources as a client (and the outline path) wants them as papers. */
+function papersFromRun(run: ResearchRunPayload): Paper[] {
+  return (run.archived_sources || []).map((source) => ({
+    id: sourceIdForUrl(source.url),
+    title: source.title || source.url,
+    authors: [],
+    year: null,
+    abstract: '',
+    doi: source.doi || null,
+    cited_by_count: 0,
+  }));
+}
+
+/** Archived sources with the id a draft must cite them by. */
+function sourcesFromPayload(run: ResearchRunPayload) {
+  return (run.archived_sources || []).map((source) => ({
+    id: sourceIdForUrl(source.url),
+    url: source.url,
+    title: source.title,
+    sha256: source.sha256,
+    chars: source.chars,
+    doi: source.doi || null,
+    sources: source.sources || [],
+    correction: source.correction || null,
+  }));
+}
+
+async function handleDeepResearch(c: any, user: AuthUser, body: ResearchBody, topic: string) {
+  const runId = newRunId();
+  const runDir = runDirFor(runId);
+
+  let synthesisPath: string | undefined;
+  if (body.synthesis !== undefined && body.synthesis !== null) {
+    synthesisPath = await writeSynthesis(runDir, body.synthesis);
+  } else if (typeof body.synthesisJson === 'string' && body.synthesisJson.trim()) {
+    const resolved = path.resolve(body.synthesisJson.trim());
+    const root = path.resolve(runsRoot()) + path.sep;
+    if (!resolved.startsWith(root)) {
+      return c.json(
+        {
+          error: 'synthesisJson must live inside the runs directory',
+          code: 'synthesis_path_outside_runs',
+          hint: 'pass the answer as `synthesis` instead and it is written into the run',
+        },
+        400,
+      );
+    }
+    synthesisPath = resolved;
+  }
+
+  const execution = await runScienceResearch({
+    question: topic,
+    out: runDir,
+    subquestions: Array.isArray(body.subquestions) ? body.subquestions : undefined,
+    connectors: Array.isArray(body.connectors) ? body.connectors : undefined,
+    synthesisJson: synthesisPath,
+    maxResults: typeof body.maxResults === 'number' ? body.maxResults : undefined,
+  });
+
+  if (!execution.payload) {
+    return c.json(
+      {
+        error: 'Research run produced no run.json',
+        code: 'science_run_missing',
+        exitCode: execution.exitCode,
+        detail: execution.stderr.trim().slice(-600) || null,
+      },
+      502,
+    );
+  }
+
+  if (execution.exitCode === SCIENCE_EXIT.input) {
+    return c.json(
+      {
+        error: 'Research run rejected its input',
+        code: 'science_bad_input',
+        runId,
+        detail: execution.stderr.trim().slice(-600) || null,
+      },
+      400,
+    );
+  }
+
+  const run = execution.payload;
+
+  let references: Awaited<ReturnType<typeof materialiseReferences>> | undefined;
+  let referenceError: string | undefined;
+  if (body.documentId && (run.archived_sources || []).length > 0) {
+    try {
+      references = await materialiseReferences({
+        userId: user.id,
+        runId,
+        run,
+        documentId: body.documentId,
+      });
+    } catch (err: any) {
+      // The run itself is sound; failing to file the references must not hide it.
+      referenceError = err?.message || 'Failed to materialise references';
+      console.error('[scientist/research] reference materialisation failed:', err);
+    }
+  }
+
+  return c.json({
+    mode: 'deep',
+    runId,
+    status: run.status || 'unknown',
+    question: run.question || topic,
+    subquestions: run.subquestions || [],
+    papers: papersFromRun(run),
+    sources: sourcesFromPayload(run),
+    evidenceMap: run.evidence_map ?? null,
+    verifyReport: run.verify_report ?? null,
+    summary: run.summary ?? null,
+    collection: run.collection ?? null,
+    warning: execution.warning ?? null,
+    nextStep: run.next_step ?? null,
+    references: references ?? null,
+    referenceError: referenceError ?? null,
+  });
+}
+
 // ── Route 1: POST /scientist/research ────────────────────────────────────────
 
 scientistRoutes.post('/scientist/research', async (c) => {
   const user = await getUser(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
 
-  let body: { topic?: string };
+  let body: ResearchBody;
   try {
     body = await c.req.json();
   } catch {
@@ -180,9 +336,16 @@ scientistRoutes.post('/scientist/research', async (c) => {
     return c.json({ error: 'topic is required' }, 400);
   }
 
+  const mode: ResearchMode = body.mode ?? 'openalex';
+  if (mode !== 'openalex' && mode !== 'deep') {
+    return c.json({ error: `unknown mode: ${String(body.mode)}`, code: 'unknown_mode' }, 400);
+  }
+
   try {
+    if (mode === 'deep') return await handleDeepResearch(c, user, body, topic);
+
     const papers = await searchPapers(topic);
-    return c.json({ papers, webContext: [] });
+    return c.json({ mode, papers });
   } catch (err: any) {
     console.error('[scientist/research] Error:', err);
     return c.json({ error: 'Paper search failed', detail: err.message }, 502);
@@ -231,25 +394,59 @@ scientistRoutes.post('/scientist/outline', async (c) => {
   }
 });
 
-// ── Route 3: POST /scientist/draft (SSE streaming) ──────────────────────────
+// ── Route 3: POST /scientist/draft (SSE streaming, verified) ────────────────
 
 scientistRoutes.post('/scientist/draft', async (c) => {
   const user = await getUser(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
 
-  let body: { topic?: string; outline?: string; papers?: Paper[]; model?: string; documentId?: string; projectId?: string; manuscriptId?: string; universeId?: string };
+  let body: {
+    topic?: string;
+    outline?: string;
+    papers?: Paper[];
+    model?: string;
+    runId?: string;
+    documentId?: string;
+    projectId?: string;
+    manuscriptId?: string;
+    universeId?: string;
+  };
   try {
     body = await c.req.json();
   } catch {
     return c.json({ error: 'Invalid JSON body' }, 400);
   }
 
-  const topic = body.topic?.trim();
+  const runId = typeof body.runId === 'string' ? body.runId.trim() : '';
+  let run: ResearchRunPayload | null = null;
+
+  if (runId) {
+    if (!isSafeRunId(runId)) {
+      return c.json({ error: 'invalid runId', code: 'invalid_run_id' }, 400);
+    }
+    const loaded = await readResearchRun(runId);
+    if (!loaded) {
+      return c.json({ error: `Research run ${runId} not found`, code: 'run_not_found' }, 404);
+    }
+    if (!loaded.payload.evidence_map) {
+      return c.json(
+        {
+          error: `Research run ${runId} has no verified evidence map (status: ${loaded.payload.status || 'unknown'})`,
+          code: 'run_not_synthesized',
+          status: loaded.payload.status || null,
+        },
+        409,
+      );
+    }
+    run = loaded.payload;
+  }
+
+  const topic = body.topic?.trim() || run?.question?.trim() || '';
   const outline = body.outline?.trim();
   if (!topic) return c.json({ error: 'topic is required' }, 400);
   if (!outline) return c.json({ error: 'outline is required' }, 400);
 
-  const papers: Paper[] = Array.isArray(body.papers) ? body.papers : [];
+  const papers: Paper[] = Array.isArray(body.papers) ? body.papers : run ? papersFromRun(run) : [];
   const model = body.model || DEFAULT_MODEL;
   const paperContext = buildPaperContext(papers);
 
@@ -265,6 +462,19 @@ scientistRoutes.post('/scientist/draft', async (c) => {
     universeId: body.universeId,
   });
 
+  const citationRule = run
+    ? [
+        '',
+        '## Citation contract (enforced, not advisory):',
+        '- Cite a source only as `[<source-id>]`, using these exact ids:',
+        ...papers.map((p) => `  - [${p.id}] ${p.title}`),
+        '- Put a quotation inside double quotes and cite the id it came from after it.',
+        '- Never quote text you cannot see in the sources above; paraphrase instead.',
+        '- A quotation may not exceed 300 characters.',
+        '- A draft that cites an id outside this list, or quotes text that is not in that source, is rejected.',
+      ]
+    : [];
+
   const messages: ChatMessage[] = [
     {
       role: 'user',
@@ -276,10 +486,13 @@ scientistRoutes.post('/scientist/draft', async (c) => {
         '',
         '## Reference papers:',
         paperContext,
+        ...citationRule,
         '',
         '## Instructions:',
         '- Write in formal academic prose with clear topic sentences.',
-        '- Cite the reference papers inline where relevant (Author, Year).',
+        run
+          ? '- Cite the sources above by their id token, never by author and year alone.'
+          : '- Cite the reference papers inline where relevant (Author, Year).',
         '- Include a References section at the end.',
         '- Use Markdown formatting (## for sections, **bold** for emphasis).',
         '- Target 2000-3000 words for the full draft.',
@@ -289,6 +502,7 @@ scientistRoutes.post('/scientist/draft', async (c) => {
   ];
 
   return streamSSE(c, async (stream) => {
+    let draft = '';
     try {
       const gen = streamChat(messages, model, writerContext || undefined, {
         systemPrompt:
@@ -300,6 +514,7 @@ scientistRoutes.post('/scientist/draft', async (c) => {
         if (chunk.type === 'text' || chunk.type === 'content_block_delta') {
           const text = chunk.content || (chunk as any).delta?.text || '';
           if (text) {
+            draft += text;
             await stream.writeSSE({
               data: JSON.stringify({ type: 'text', content: text }),
               event: 'message',
@@ -313,6 +528,38 @@ scientistRoutes.post('/scientist/draft', async (c) => {
           break;
         } else if (chunk.type === 'done') {
           break;
+        }
+      }
+
+      if (run) {
+        const verification = verifyDraftCitations(draft, sourcesFromRun(run), { runId });
+        await stream.writeSSE({
+          data: JSON.stringify({
+            type: 'verification',
+            ok: verification.ok,
+            basis: verification.basis,
+            citations: verification.citations,
+            sourcesCited: verification.sources_cited,
+            quotesChecked: verification.quotes_checked,
+            errors: verification.errors,
+            rejected: verification.rejected,
+          }),
+          event: 'message',
+        });
+
+        if (!verification.ok) {
+          // No `done`: an unverified draft is not an accepted draft.
+          await stream.writeSSE({
+            data: JSON.stringify({
+              type: 'rejected',
+              code: 'citation_contract_failed',
+              runId,
+              errors: verification.errors,
+              rejected: verification.rejected,
+            }),
+            event: 'message',
+          });
+          return;
         }
       }
 

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
 import { getUser } from '../middleware/auth';
 import { neon } from '../services/neon';
+import { toBibtex, type ReferenceRow } from '../services/references';
 import {
   ExportRefusal,
   KEY_ENV,
@@ -362,6 +363,32 @@ exportRoutes.get('/documents/:id/references', async (c) => {
     } catch (err) {
         console.error('[writer/documents/:id/references] GET error:', err);
         return c.json({ error: 'Failed to fetch document references' }, 500);
+    }
+});
+
+/**
+ * GET /documents/:id/references.bib — the linked library as BibTeX.
+ *
+ * The References section of an export is generated from the library, never from
+ * model memory (PORT-PLAN.md M5 step 4): every entry here is a row the user's
+ * own citation manager holds.
+ */
+exportRoutes.get('/documents/:id/references.bib', async (c) => {
+    const user = await getUser(c);
+    if (!user) return c.json({ error: 'Unauthorized' }, 401);
+    try {
+        const { rows } = await neon.query(
+            `SELECT r.* FROM writer_references r JOIN writer_document_references dr ON dr.reference_id = r.id WHERE dr.document_id = $1 AND r.user_id = $2 ORDER BY dr.created_at ASC`,
+            [c.req.param('id'), user.id]
+        );
+        const bibtex = toBibtex(rows as ReferenceRow[]);
+        return c.body(bibtex, 200, {
+            'Content-Type': 'application/x-bibtex; charset=utf-8',
+            'Content-Disposition': `attachment; filename="references.bib"`,
+        });
+    } catch (err) {
+        console.error('[writer/documents/:id/references.bib] GET error:', err);
+        return c.json({ error: 'Failed to export references' }, 500);
     }
 });
 
