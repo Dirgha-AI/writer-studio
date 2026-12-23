@@ -17,7 +17,6 @@
  */
 
 import { query } from './neon';
-import { searchDocuments, formatRAGContext } from './qdrant';
 import { searchUserDocs } from './user-docs';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -209,33 +208,25 @@ async function getUniverseContext(
   );
 }
 
-// ── Data Source 5: Vector Similarity (Qdrant) ────────────────────────────────
+// ── Data Source 5: Vector Similarity (Qdrant, per-user collection) ───────────
 
 async function getSimilarContent(
   queryText: string,
   userId: string,
   limit: number,
 ): Promise<string> {
-  // Dual search: Search both global documents and user's private docs
-  const [globalResults, userResults] = await Promise.all([
-    searchDocuments(queryText, userId, limit).catch(() => []),
-    searchUserDocs(userId, queryText, limit).catch(() => []),
-  ]);
+  // The only embedder in the tree is user-docs' (it embeds the query, then
+  // searches the caller's own collection). services/qdrant.ts searched the same
+  // collection with a zero vector, so it could only ever return unrelated
+  // neighbours; it is gone.
+  const userResults = await searchUserDocs(userId, queryText, limit).catch(() => []);
 
-  if (globalResults.length === 0 && userResults.length === 0) return '';
+  if (userResults.length === 0) return '';
 
-  let context = '## Related Content\n';
-  
-  if (globalResults.length > 0) {
-    context += `### Research Library\n${formatRAGContext(globalResults)}\n`;
-  }
-  
-  if (userResults.length > 0) {
-    context += `### Your Private Documents\n`;
-    userResults.forEach(res => {
-      context += `--- ${res.title} ---\n${res.text}\n\n`;
-    });
-  }
+  let context = '## Related Content\n### Your Private Documents\n';
+  userResults.forEach(res => {
+    context += `--- ${res.title} ---\n${res.text}\n\n`;
+  });
 
   return context;
 }

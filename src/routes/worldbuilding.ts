@@ -1,8 +1,9 @@
 /**
  * Writer Worldbuilding — behavior simulation → emergent plot
  *
- * Current provider: AI-powered simulation via streamChat (LiteLLM / direct).
- * Future provider: MiroFish Docker service (AGPL — must run as separate process).
+ * Provider: AI-powered simulation via streamChat (LiteLLM / direct). The MiroFish
+ * bridge that used to be imported here never had a call site; it now lives in
+ * Dirgha-AI/writer-studio-mirofish.
  *
  * @module writer/worldbuilding
  */
@@ -10,12 +11,6 @@ import { Hono } from 'hono';
 import { getUser } from '../middleware/auth';
 import { checkBilling } from '../middleware/billing-guard';
 import { streamChat, type ChatMessage, type StreamChunk } from '../services/ai-router';
-import {
-  isMiroSharkEnabled,
-  miroSharkExtract,
-  miroSharkSimulate,
-  miroSharkGenerateScenes,
-} from './worldbuilding-mirofish';
 
 export const worldbuildingRoutes = new Hono();
 

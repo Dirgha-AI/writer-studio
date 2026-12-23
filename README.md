@@ -34,14 +34,27 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 | **Story Scenes** | `/api/writer/story-scenes` | Scene management + AI generation |
 | **Story AI** | `/api/writer/story-ai` | PlotEmergence AI narrative engine |
 | **Scientist** | `/api/writer/scientist` | Academic paper outline + methodology generation |
-| **OCR** | `/api/writer/ocr` | Math OCR (photo → LaTeX), document OCR |
 | **OpenAlex** | `/api/writer/openalex` | Academic paper search via OpenAlex API |
 | **Backlinks** | `/api/writer/backlinks` | Document backlink graph |
 | **RBAC** | `/api/writer/rbac` | Role-based access control per project |
-| **Plagiarism** | `/api/writer/plagiarism` | Similarity detection |
-| **Transcribe** | `/api/writer/transcribe` | Audio transcription (Whisper) |
-| **Podcast** | `/api/writer/podcast` | Document-to-podcast generation (TTS) |
-| **Film Studio** | `/api/writer/film-studio` | Script analysis + shot decomposition + render |
+
+### Moved out, and removed
+
+Four surfaces left this repository on 2026-12-23, with their code preserved
+unchanged in a repository of its own:
+
+| Was | Now |
+|---|---|
+| `/api/writer/film-studio` | [writer-studio-film](https://github.com/Dirgha-AI/writer-studio-film) |
+| `/api/writer/podcast` | [writer-studio-podcast](https://github.com/Dirgha-AI/writer-studio-podcast) |
+| `/api/writer/ocr` | [writer-studio-ocr](https://github.com/Dirgha-AI/writer-studio-ocr) |
+| `/api/writer/transcribe` | [writer-studio-transcribe](https://github.com/Dirgha-AI/writer-studio-transcribe) |
+
+The old paths answer `410 Gone` and name the successor until a week of access
+logs shows no caller. `/api/writer/plagiarism` was removed outright: its score
+was a language model's opinion, not a similarity measure. The reasoning and the
+evidence for each is in [docs/live-surface-ledger.md](./docs/live-surface-ledger.md); set
+`WRITER_LEGACY_SHIMS=off` to unmount the 410 shims.
 
 ## Quick start
 
@@ -91,9 +104,6 @@ S3_BUCKET=my-bucket                  # file uploads
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
-ELEVENLABS_API_KEY=...               # podcast TTS (ElevenLabs)
-CARTESIA_API_KEY=...                 # podcast TTS (Cartesia)
-MIROFISH_URL=http://localhost:8400   # worldbuilding simulation (AGPL service)
 CORS_ORIGIN=https://your-app.com    # CORS whitelist
 PORT=3011                            # default port
 ```
@@ -162,8 +172,7 @@ src/
 │   ├── user-docs.ts    # Per-user document indexing
 │   ├── writer-context-builder.ts  # Context assembly for AI calls
 │   ├── exif-strip.ts   # EXIF metadata removal
-│   ├── credits.ts      # Credit deduction hooks
-│   └── qdrant.ts       # Vector search client
+│   └── credits.ts      # Credit deduction hooks
 └── middleware/
     ├── auth.ts          # Auth (replace with your system)
     └── billing-guard.ts # Billing (replace with your system)
@@ -171,13 +180,10 @@ src/
 
 ## MiroFish (worldbuilding simulation)
 
-MiroFish is a separate AGPL-3.0 service that runs entity behavior simulation for
-the worldbuilding module. It communicates over HTTP only. When `MIROFISH_URL` is
-not set, the worldbuilding endpoints fall back to direct AI simulation.
-
-Never import MiroFish code directly — AGPL propagation applies to derivative works
-that run as a network service. The bridge file (`src/routes/worldbuilding-mirofish.ts`)
-communicates via HTTP only and is Apache-2.0 licensed.
+Worldbuilding runs on direct AI simulation. The MiroFish HTTP bridge that was
+imported but never called now lives in
+[writer-studio-mirofish](https://github.com/Dirgha-AI/writer-studio-mirofish),
+kept separate because MiroFish is AGPL-3.0 and may only be spoken to over HTTP.
 
 ## Development
 
