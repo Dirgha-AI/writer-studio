@@ -10,7 +10,7 @@
 </div>
 ---
 
-Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, or LaTeX.
+Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, Markdown, LaTeX, or EPUB.
 
 Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVIDIA). Part of the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS).
 
@@ -18,30 +18,34 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 
 | Module | Endpoints | Description |
 |--------|-----------|-------------|
-| **Documents** | `/api/writer/documents` | CRUD, semantic search, backlinks |
+| **Documents** | `/api/writer/documents` | CRUD, semantic search, folders, templates |
 | **Projects** | `/api/writer/projects` | Writing project lifecycle (novel, paper, script) |
-| **Binder** | `/api/writer/binder-items` | Scrivener-style nested chapter/scene tree |
-| **Drafts** | `/api/writer/drafts` | Saved AI drafts per document |
-| **Evaluations** | `/api/writer/evaluations` | AI manuscript evaluation + revision suggestions |
-| **Versions** | `/api/writer/versions` | Document version history |
-| **Export** | `/api/writer/export` | PDF, DOCX, Markdown, LaTeX, EPUB |
+| **Binder** | `/api/writer/projects/:projectId/items` | Scrivener-style nested chapter/scene tree |
+| **Drafts** | `/api/writer/items/:itemId/drafts` | Saved AI drafts per item |
+| **Evaluations** | `/api/writer/evaluate`, `/api/writer/projects/:projectId/items/:itemId/evaluations` | AI evaluation + revision suggestions |
+| **Versions** | `/api/writer/documents/:id/versions`, `/api/writer/versions/documents/:id/versions` | Version history: block-store drafts and document snapshots |
+| **Export** | `/api/writer/documents/:id/export/:format` | PDF, DOCX, Markdown, HTML, LaTeX, EPUB |
 | **RAG** | `/api/writer/rag` | PDF upload + Qdrant vector search + AI chat over docs |
 | **References** | `/api/writer/references` | Citation manager (BibTeX import, DOI fetch) |
-| **Research Items** | `/api/writer/research-items` | Web search, source analysis, AI synthesis |
+| **Research Items** | `/api/writer/projects/:projectId/items/:itemId/research` | Web search, source analysis, AI synthesis |
 | **Autocomplete** | `/api/writer/autocomplete` | Ghost-text AI completions |
 | **Worldbuilding** | `/api/writer/worldbuilding` | Entity extraction + behavior simulation |
-| **Story Universes** | `/api/writer/story-universes` | Story universe CRUD |
-| **Story Scenes** | `/api/writer/story-scenes` | Scene management + AI generation |
-| **Story AI** | `/api/writer/story-ai` | PlotEmergence AI narrative engine |
+| **Story Universes** | `/api/writer/story/universes` | Story universe CRUD |
+| **Story Scenes** | `/api/writer/story/scenes/:sceneId` | Scene management + AI generation |
 | **Scientist** | `/api/writer/scientist` | Academic paper outline + methodology generation |
-| **OCR** | `/api/writer/ocr` | Math OCR (photo → LaTeX), document OCR |
-| **OpenAlex** | `/api/writer/openalex` | Academic paper search via OpenAlex API |
+| **OCR** | `/api/writer/ocr/math` | Math OCR (photo to LaTeX), document OCR |
+| **OpenAlex** | `/api/writer/references/openalex` | Academic paper search via OpenAlex API |
 | **Backlinks** | `/api/writer/backlinks` | Document backlink graph |
-| **RBAC** | `/api/writer/rbac` | Role-based access control per project |
-| **Plagiarism** | `/api/writer/plagiarism` | Similarity detection |
+| **RBAC** | `/api/writer/workspaces` | Role-based access control per workspace |
+| **Plagiarism** | `/api/writer/plagiarism/check` | Similarity detection |
 | **Transcribe** | `/api/writer/transcribe` | Audio transcription (Whisper) |
-| **Podcast** | `/api/writer/podcast` | Document-to-podcast generation (TTS) |
-| **Film Studio** | `/api/writer/film-studio` | Script analysis + shot decomposition + render |
+| **Podcast** | `/api/writer/podcast/synthesize` | Document-to-podcast generation (TTS) |
+| **Film Studio** | `/api/writer/film/decompose` | Script analysis + shot decomposition + render |
+
+These are the canonical paths. Every 0.1.x caller that used the doubled form
+(`/api/writer/documents/documents`, `/api/writer/references/references`, ...)
+keeps working: the same routers are mounted under both prefixes, and both shapes
+are pinned in `tests/contract/routing.contract.test.ts`.
 
 ## Quick start
 
@@ -82,7 +86,12 @@ NVIDIA_API_KEY=...                   # minimax-m2.7 + kimi-k2 models
 
 # Auth
 WRITER_API_KEYS=key1,key2,key3       # Bearer token allowlist
+WRITER_TRUST_PROXY=true              # honour X-User-Id, only behind your own gateway
 WRITER_OPEN=true                     # disable auth (dev only)
+
+# Billing (optional)
+WRITER_BILLING_ENABLED=true          # debit profiles.ai_credits on every AI call
+WRITER_CREDIT_COST_PER_CALL=1        # credits per AI call
 
 # Optional integrations
 QDRANT_URL=http://localhost:6333     # semantic search
@@ -94,9 +103,30 @@ AWS_SECRET_ACCESS_KEY=...
 ELEVENLABS_API_KEY=...               # podcast TTS (ElevenLabs)
 CARTESIA_API_KEY=...                 # podcast TTS (Cartesia)
 MIROFISH_URL=http://localhost:8400   # worldbuilding simulation (AGPL service)
+PDF_RENDER_URL=https://...           # HTML-to-PDF renderer (PDF export)
 CORS_ORIGIN=https://your-app.com    # CORS whitelist
 PORT=3011                            # default port
 ```
+
+## Export formats
+
+`POST /api/writer/documents/:id/export/:format` answers with a file for each of:
+
+| Format | Output |
+|---|---|
+| `markdown` | `.md`, headings and inline emphasis preserved |
+| `html` | `.html`, standalone page with the branding footer |
+| `latex` | `.tex`, `article` class, headings mapped to `\section`…, text escaped |
+| `docx` | `.docx` via `docx` |
+| `epub` | `.epub`, EPUB 3 package: stored `mimetype`, `container.xml`, `content.opf`, one chapter |
+| `pdf` | `.pdf`, rendered by the service at `PDF_RENDER_URL` |
+
+PDF is the only format this repo cannot produce itself — there is no PDF engine
+in the dependency tree. Set `PDF_RENDER_URL` to a service that accepts
+`POST { html, title }` and returns `application/pdf`. Without it the route
+answers **501** with the setting it is missing; it never invents an empty file.
+
+Any other format is a **400** that lists the supported set.
 
 ## Auth
 
@@ -106,7 +136,19 @@ Default auth reads `WRITER_API_KEYS`. Each request must include:
 Authorization: Bearer <api-key>
 ```
 
-Or bypass with `WRITER_OPEN=true` (for local dev only).
+Three other behaviours live in `src/middleware/auth.ts`:
+
+- `WRITER_TRUST_PROXY=true` — accept `X-User-Id: <id>` as the caller. That header
+  is unsigned, so it is **ignored** unless this is set; turn it on only when a
+  gateway in front of the server strips any inbound `X-User-Id` and sets its own.
+  With it off, a request carrying `X-User-Id` and no valid token is a 401.
+- `WRITER_OPEN=true` — no auth at all, every caller is `anonymous`. Local dev.
+- nothing set — Bearer token only.
+
+`WRITER_BILLING_ENABLED=true` turns the credit guard on: each AI route debits
+`WRITER_CREDIT_COST_PER_CALL` credits from `profiles.ai_credits` and answers 402
+with code `insufficient_credits` when the balance cannot pay. Off (default), the
+guard allows the call and charges nothing.
 
 Replace `src/middleware/auth.ts` to wire in Supabase, Firebase, Better-auth,
 or any other system. The interface is minimal:
@@ -136,7 +178,8 @@ npm run db:migrate
 ```
 
 [`docs/schema-map.md`](./docs/schema-map.md) records, for every table, which
-query demanded it and where the routes and the schema still disagree. A few
+query demanded it, plus the disagreements between routes and schema that the
+contract harness first pinned and this release fixed. A few
 routes keep a lazy `ensureSchema()` that creates their table on first request;
 those definitions are copied verbatim into the migrations so both agree.
 
@@ -162,11 +205,10 @@ src/
 │   ├── user-docs.ts    # Per-user document indexing
 │   ├── writer-context-builder.ts  # Context assembly for AI calls
 │   ├── exif-strip.ts   # EXIF metadata removal
-│   ├── credits.ts      # Credit deduction hooks
-│   └── qdrant.ts       # Vector search client
+│   └── credits.ts      # Credit deduction (profiles.ai_credits + ledger)
 └── middleware/
     ├── auth.ts          # Auth (replace with your system)
-    └── billing-guard.ts # Billing (replace with your system)
+    └── billing-guard.ts # Credit gate on AI routes (WRITER_BILLING_ENABLED)
 ```
 
 ## MiroFish (worldbuilding simulation)
@@ -208,7 +250,16 @@ issues. It cannot check columns, types or constraints — that is what
 `tests/contract/documents.contract.test.ts` and
 `tests/contract/references.contract.test.ts` are the templates: a 401 path and a
 happy path each, asserting status, shape and the SQL issued. Copy either file for
-a new handler.
+a new handler. The rest of the suite covers what the templates do not:
+
+| File | Pins |
+|---|---|
+| `routing.contract.test.ts` | canonical and legacy paths, `/documents/search` reachability |
+| `auth.contract.test.ts` | `X-User-Id` honoured only under `WRITER_TRUST_PROXY` |
+| `rbac.contract.test.ts` | the workspace-documents query uses columns that exist |
+| `export.contract.test.ts` | LaTeX, EPUB, the PDF renderer contract, unknown formats |
+| `billing-guard.contract.test.ts` | credit debit, refusal, and the disabled default |
+| `writer-context.contract.test.ts` | semantic context comes from `user-docs`, not a zero vector |
 
 ## Contributing
 

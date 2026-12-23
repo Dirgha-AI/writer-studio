@@ -68,34 +68,50 @@ with it.
   `versions.ts:39` computes `MAX(version_num) + 1` with no lock; a unique index
   would turn two concurrent snapshots into an error in a route that has no retry.
 
-## Known disagreements between routes and schema
+## Disagreements between routes and schema — resolved
 
-Found while deriving the migrations. Not fixed here — this branch is the
-harness; fixing routes is the next job. The migration deliberately does not add
-phantom columns to make them pass, and
-`tests/integration/schema.integration.test.ts` asserts they still fail.
+Found while deriving the migrations. The WR-09 harness pinned each one so a fix
+would be deliberate rather than accidental; they are fixed now, and
+`tests/integration/schema.integration.test.ts` moved from proving the failure to
+proving the corrected statement runs.
 
-1. **`rbac.ts:298` selects `i.type`** from `writing_project_items`, which has
-   `item_type`. `GET /api/writer/rbac/workspaces/:id/documents` returns 500
-   (SQLSTATE 42703).
-2. **`rbac.ts:304` selects `p.name`** from `writing_projects`, which has
-   `title`. Same route, same 500.
-3. **Every route path repeats its segment.** Routers register `/documents`
-   inside `documentsRoutes`, mounted at `/api/writer/documents`, so the live
-   path is `/api/writer/documents/documents`. `story-universes` is a third
-   shape: it registers `/story/universes`, so the live path is
-   `/api/writer/story-universes/story/universes`. The README documents the
-   single-segment form, which returns 404. Pinned by
-   `tests/contract/routing.contract.test.ts`.
-4. **`GET /api/writer/documents/search` is unreachable.** `documents.ts`
-   registers `/documents/:id` first, so `search` is captured as a document id
-   and the semantic-search route never runs.
-5. **`vault_clips` is not this repo's table.** `backlinks.ts` only reads it. In
-   a deployment where the clipper owns it the migration is a no-op (`CREATE TABLE
-   IF NOT EXISTS`); standalone installs get a working backlinks route.
-6. **`GET /api/writer/documents` swallows database errors** (`.catch(() => ({
-   rows: [] }))`), so a broken connection looks like an empty library. The
-   detail route does not; both behaviours are pinned in the contract tests.
+The rule applied to all of them: **the schema is the source of truth.** It is
+what `npm run db:migrate` builds, what `test:integration` runs against, and what
+a deployment already holds. A route that names a column the schema does not have
+is wrong, and the fix goes in the route — no migration adds a phantom column to
+make a bad query pass.
+
+1. **`rbac.ts` selected `i.type` and `p.name`.** The workspace-documents query
+   asked `writing_project_items` for `type` (the column is `item_type`) and
+   `writing_projects` for `name` (the column is `title`), so Postgres answered
+   SQLSTATE 42703 and `GET /api/writer/workspaces/:id/documents` returned 500.
+   The query now selects `i.item_type AS type` and `p.title AS project_name`, so
+   the JSON keys callers already read do not change.
+   Pinned by `tests/contract/rbac.contract.test.ts` and the integration test.
+2. **Every route path repeated its segment.** Routers declare their own leading
+   segment (`/documents`) and were mounted under a prefix of the same name
+   (`/api/writer/documents`), so the live path was
+   `/api/writer/documents/documents`, not the README's `/api/writer/documents`;
+   `story-universes` was a third shape (`/api/writer/story-universes/story/universes`).
+   `src/app.ts` now mounts every router at `/api/writer` as well, which makes the
+   documented path real (`/api/writer/documents`, `/api/writer/story/universes`),
+   and keeps the doubled prefix mounted so a 0.1.x caller is not broken. Legacy
+   mounts are registered first because Hono matches a literal path before a
+   `:param` one, which is what keeps `/api/writer/documents/documents` reaching
+   the list handler rather than the detail handler with id `documents`.
+   Pinned by `tests/contract/routing.contract.test.ts`.
+3. **`GET /api/writer/documents/search` was unreachable.** `/documents/:id` was
+   registered first, so `search` was read as a document id. The search handler is
+   now registered above the detail handler, and its test asserts the detail SQL
+   was never issued.
+4. **`GET /api/writer/documents` swallowed database errors.** `.catch(() => ({
+   rows: [] }))` turned a dead connection into "you have no documents". Both the
+   list route and the legacy `/drafts` list now answer 500 with `detail` and log
+   the error.
+5. **`vault_clips` is not this repo's table** — unchanged. `backlinks.ts` only
+   reads it. In a deployment where the clipper owns it the migration is a no-op
+   (`CREATE TABLE IF NOT EXISTS`); standalone installs get a working backlinks
+   route.
 
 ## Migrations
 
