@@ -10,11 +10,16 @@ if (!neonUrl) {
   console.warn('[DB] No DATABASE_URL set — some endpoints will fail at runtime.');
 }
 
+// Remote hosts need TLS; a loopback Postgres (local dev, CI service container)
+// does not speak SSL and rejects the handshake.
+const isLocalDb = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(neonUrl || '');
+const connectionString = neonUrl && !neonUrl.includes('sslmode=') && !isLocalDb
+  ? neonUrl + (neonUrl.includes('?') ? '&' : '?') + 'sslmode=require'
+  : neonUrl;
+
 const pool = neonUrl
   ? new Pool({
-      connectionString: neonUrl.includes('sslmode=')
-        ? neonUrl
-        : neonUrl + (neonUrl.includes('?') ? '&' : '?') + 'sslmode=require',
+      connectionString,
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,

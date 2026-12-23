@@ -128,24 +128,19 @@ and the router picks the right provider automatically.
 
 ## Database
 
-Writer Studio uses Postgres for document storage. The route files issue raw SQL
-against the following tables:
+Postgres. The schema lives in [`migrations/`](./migrations) — 23 tables, applied with:
 
-```sql
-writer_documents          -- document CRUD
-writing_projects          -- project metadata
-writing_project_items     -- binder tree nodes
-writer_drafts             -- AI draft storage
-manuscript_projects       -- academic manuscripts
-manuscript_chapters       -- chapter nodes
-writer_versions           -- version snapshots
-writer_references         -- citation library
-writer_research_items     -- research notes
-story_universes           -- story world definitions
-story_scenes              -- scene library
+```bash
+export DATABASE_URL=postgres://user:pass@host:5432/writer
+npm run db:migrate
 ```
 
-Tables are created by the route files on first use (each has an `ensureSchema()` call).
+[`docs/schema-map.md`](./docs/schema-map.md) records, for every table, which
+query demanded it and where the routes and the schema still disagree. A few
+routes keep a lazy `ensureSchema()` that creates their table on first request;
+those definitions are copied verbatim into the migrations so both agree.
+
+Requires PostgreSQL 13 or newer (`gen_random_uuid()`).
 
 ## Source structure
 
@@ -192,6 +187,28 @@ npm run dev          # tsx watch src/server.ts (hot-reload)
 npm run build        # tsc → dist/
 npm run typecheck    # 0 errors
 ```
+
+### Tests
+
+```bash
+npm test             # contract tests: no database, no network, no model
+npm run test:watch   # same, watch mode
+
+# integration tests need a migrated Postgres
+export DATABASE_URL=postgres://user:pass@localhost:5432/writer_test
+npm run db:migrate
+npm run test:integration
+```
+
+`npm test` runs every handler through Hono in-process and replaces the Postgres
+layer with `tests/helpers/fake-db.ts`, so it asserts the exact SQL a route
+issues. It cannot check columns, types or constraints — that is what
+`test:integration` and `db:migrate` are for, and what CI runs.
+
+`tests/contract/documents.contract.test.ts` and
+`tests/contract/references.contract.test.ts` are the templates: a 401 path and a
+happy path each, asserting status, shape and the SQL issued. Copy either file for
+a new handler.
 
 ## Contributing
 
