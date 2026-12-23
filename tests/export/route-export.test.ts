@@ -175,8 +175,11 @@ describe('export route — manuscript-as-repo bundle', () => {
       { file: 'On_Salt.zip', sha256: body.artifacts[0].sha256, bytes: body.artifacts[0].bytes, ok: true },
     ]);
 
-    // A byte changed after signing is a named failure, not a silent pass.
-    await writeFile(path.join(process.env.EXPORTS_DIR!, body.runId, 'On_Salt.zip'), Buffer.from('tampered'));
+    // A same-size swap after signing is caught by the digest, not only by size.
+    await writeFile(
+      path.join(process.env.EXPORTS_DIR!, body.runId, 'On_Salt.zip'),
+      Buffer.alloc(body.artifacts[0].bytes, 0x41),
+    );
     const tampered = await app.request(`${EXPORT}/runs/${body.runId}/verify`, { method: 'POST', headers: auth() });
     expect(tampered.status).toBe(409);
     expect((await tampered.json()).reason).toMatch(/^sha256 mismatch: On_Salt\.zip hashes to/);
