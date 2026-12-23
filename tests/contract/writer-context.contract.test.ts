@@ -11,7 +11,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { fakeDb, noRows } from '../helpers/fake-db';
-import { buildWriterContext } from '../../src/services/writer-context-builder';
+
+const mocks = vi.hoisted(() => ({
+  searchUserDocs: vi.fn(async (_userId: string, _query: string, _limit: number) => [
+    { id: 'chunk-1', title: 'Salt Notes', text: 'Kharaghoda salt pans, 1872.', score: 0.83 },
+  ]),
+}));
 
 vi.mock('../../src/services/neon', () => ({
   query: (text: string, params: unknown[] = []) => fakeDb.query(text, params),
@@ -20,26 +25,24 @@ vi.mock('../../src/services/neon', () => ({
   pool: { query: (text: string, params: unknown[] = []) => fakeDb.query(text, params) },
 }));
 
-const searchUserDocs = vi.fn(async () => [
-  { id: 'chunk-1', title: 'Salt Notes', text: 'Kharaghoda salt pans, 1872.', score: 0.83 },
-]);
-
 vi.mock('../../src/services/user-docs', () => ({
   indexUserDoc: async () => ({ indexed: 0, skipped: 0 }),
-  searchUserDocs: (...args: unknown[]) => searchUserDocs(...args),
+  searchUserDocs: mocks.searchUserDocs,
 }));
+
+import { buildWriterContext } from '../../src/services/writer-context-builder';
 
 beforeEach(() => {
   fakeDb.reset();
   fakeDb.on(/.*/, () => noRows());
-  searchUserDocs.mockClear();
+  mocks.searchUserDocs.mockClear();
 });
 
 describe('writer context', () => {
   it('includes the caller’s semantic matches under "Your Private Documents"', async () => {
     const context = await buildWriterContext({ userId: 'w26-user', prompt: 'salt pans of Gujarat' });
 
-    expect(searchUserDocs).toHaveBeenCalledWith('w26-user', 'salt pans of Gujarat', 3);
+    expect(mocks.searchUserDocs).toHaveBeenCalledWith('w26-user', 'salt pans of Gujarat', 3);
     expect(context).toContain('Your Private Documents');
     expect(context).toContain('Kharaghoda salt pans, 1872.');
   });
@@ -51,7 +54,7 @@ describe('writer context', () => {
   });
 
   it('returns no similarity block when there are no matches', async () => {
-    searchUserDocs.mockImplementationOnce(async () => []);
+    mocks.searchUserDocs.mockResolvedValueOnce([]);
 
     const context = await buildWriterContext({ userId: 'w26-user', prompt: 'nothing indexed' });
 
