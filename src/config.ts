@@ -1,11 +1,6 @@
 import 'dotenv/config';
 
 export const config = {
-  tts: {
-    openaiApiKey: process.env.OPENAI_API_KEY || '',
-    elevenlabsApiKey: process.env.ELEVENLABS_API_KEY || '',
-    cartesiaApiKey: process.env.CARTESIA_API_KEY || '',
-  },
   ai: {
     anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
     openaiApiKey: process.env.OPENAI_API_KEY || '',
