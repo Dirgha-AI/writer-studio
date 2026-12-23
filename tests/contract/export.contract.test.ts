@@ -21,6 +21,9 @@ vi.mock('../../src/services/neon', () => ({
 
 const DOC_ID = '44444444-4444-4444-8444-444444444444';
 const exportPath = (format: string) => `/api/writer/documents/${DOC_ID}/export/${format}`;
+// The route is POST — a GET on the same path is a 404, which is what the
+// "not routed" test below would otherwise assert by accident.
+const exportInit = (extra: Record<string, string> = {}) => ({ method: 'POST', headers: auth(extra) });
 
 const DOC = {
   title: 'On % Salt & Sea',
@@ -42,14 +45,14 @@ afterEach(() => {
 
 describe('export contract', () => {
   it('returns 401 without credentials', async () => {
-    const res = await app.request(exportPath('latex'));
+    const res = await app.request(exportPath('latex'), exportInit());
 
     expect(res.status).toBe(401);
     expect(fakeDb.calls).toHaveLength(0);
   });
 
   it('renders LaTeX with escaped text and mapped headings', async () => {
-    const res = await app.request(exportPath('latex'), { headers: auth() });
+    const res = await app.request(exportPath('latex'), exportInit());
     const tex = await res.text();
 
     expect(res.status).toBe(200);
@@ -67,7 +70,7 @@ describe('export contract', () => {
   });
 
   it('builds an EPUB whose first entry is the stored mimetype', async () => {
-    const res = await app.request(exportPath('epub'), { headers: auth() });
+    const res = await app.request(exportPath('epub'), exportInit());
     const bytes = new Uint8Array(await res.arrayBuffer());
     const asText = Buffer.from(bytes).toString('latin1');
 
@@ -84,7 +87,7 @@ describe('export contract', () => {
   it('answers 501 and names the missing setting when PDF has no renderer', async () => {
     vi.stubEnv('PDF_RENDER_URL', '');
 
-    const res = await app.request(exportPath('pdf'), { headers: auth() });
+    const res = await app.request(exportPath('pdf'), exportInit());
     const body: any = await res.json();
 
     expect(res.status).toBe(501);
@@ -101,7 +104,7 @@ describe('export contract', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    const res = await app.request(exportPath('pdf'), { headers: auth() });
+    const res = await app.request(exportPath('pdf'), exportInit());
 
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/pdf');
@@ -110,7 +113,7 @@ describe('export contract', () => {
   });
 
   it('refuses a format with no branch and lists the ones that work', async () => {
-    const res = await app.request(exportPath('rtf'), { headers: auth() });
+    const res = await app.request(exportPath('rtf'), exportInit());
     const body: any = await res.json();
 
     expect(res.status).toBe(400);
@@ -121,7 +124,7 @@ describe('export contract', () => {
   it('returns 404 for a document the caller does not own', async () => {
     fakeDb.on(/FROM writer_documents WHERE id = \$1 AND user_id = \$2/, () => noRows());
 
-    const res = await app.request(exportPath('markdown'), { headers: auth() });
+    const res = await app.request(exportPath('markdown'), exportInit());
 
     expect(res.status).toBe(404);
   });
