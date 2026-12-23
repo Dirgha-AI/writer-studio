@@ -18,14 +18,10 @@ import { storyUniverseRoutes } from './routes/story-universes';
 import { storyScenesRoutes } from './routes/story-scenes';
 import { storyAiRoutes } from './routes/story-ai';
 import { scientistRoutes } from './routes/scientist';
-import { ocrRoutes } from './routes/ocr';
 import { openAlexRoutes } from './routes/openalex';
 import { backlinksRoutes } from './routes/backlinks';
 import { rbacRoutes } from './routes/rbac';
-import { plagiarismRoutes } from './routes/plagiarism';
-import { transcribeRoutes } from './routes/transcribe';
-import { podcastRoutes } from './routes/podcast';
-import { filmStudioRoutes } from './routes/film-studio';
+import { mountExtractedSurfaceGone } from './legacy/extracted-surfaces';
 
 /**
  * Build the Writer Studio HTTP app without binding a port.
@@ -62,14 +58,13 @@ export function createApp() {
   app.route('/api/writer/story-scenes', storyScenesRoutes);
   app.route('/api/writer/story-ai', storyAiRoutes);
   app.route('/api/writer/scientist', scientistRoutes);
-  app.route('/api/writer/ocr', ocrRoutes);
   app.route('/api/writer/openalex', openAlexRoutes);
   app.route('/api/writer/backlinks', backlinksRoutes);
   app.route('/api/writer/rbac', rbacRoutes);
-  app.route('/api/writer/plagiarism', plagiarismRoutes);
-  app.route('/api/writer/transcribe', transcribeRoutes);
-  app.route('/api/writer/podcast', podcastRoutes);
-  app.route('/api/writer/film-studio', filmStudioRoutes);
+
+  // Film studio, podcast, OCR and transcription moved to their own repos and
+  // plagiarism was removed; the old URLs answer 410 for one week of logs.
+  mountExtractedSurfaceGone(app);
 
   return app;
 }
