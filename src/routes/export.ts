@@ -222,7 +222,7 @@ function epubPackage(title: string, identifier: string, modified: string): strin
 }
 
 /** Build an EPUB 3 package holding the document as a single chapter. */
-export async function buildEpub(title: string, html: string): Promise<Uint8Array> {
+export async function buildEpub(title: string, html: string): Promise<ArrayBuffer> {
   const identifier = `urn:uuid:${crypto.randomUUID()}`;
   const modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -245,7 +245,9 @@ export async function buildEpub(title: string, html: string): Promise<Uint8Array
   void archive.finalize();
   await finished;
 
-  return new Uint8Array(Buffer.concat(chunks));
+  const zip = Buffer.concat(chunks);
+  // Copy out of Buffer's pooled ArrayBuffer so the body is a plain ArrayBuffer.
+  return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) as ArrayBuffer;
 }
 
 // ─── Route ───────────────────────────────────────────────────────────────────
