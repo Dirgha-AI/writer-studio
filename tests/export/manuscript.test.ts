@@ -79,7 +79,7 @@ describe('manuscript-as-repo layout', () => {
   it('zips the same files the builder returns', () => {
     const { zip, files } = zipManuscript(input);
     const entries = readZip(zip);
-    expect(entries.map(e => e.path)).toEqual(files.map(f => f.path));
+    expect(entries.map(e => e.path)).toEqual(files.map(f => f.path).sort());
     expect(entries.find(e => e.path === 'manuscript/metadata.yaml')!.data.toString('utf8')).toContain('On Salt');
   });
 
