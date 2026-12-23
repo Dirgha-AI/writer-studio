@@ -42,9 +42,23 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Export delegates to two binaries. Installing them here is the gate:
+      # the export tests fail rather than skip when EXPORT_REQUIRE_BINARIES=1.
+      - name: Install export binaries (Typst, Pandoc)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          curl -fsSL https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz -o /tmp/typst.tar.xz
+          mkdir -p /tmp/typst && tar -xJf /tmp/typst.tar.xz -C /tmp/typst --strip-components=1
+          sudo mv /tmp/typst/typst /usr/local/bin/typst
+          typst --version
+          pandoc --version | head -1
+
       # Contract tests run with no database at all. DATABASE_URL is
       # deliberately unset here so a handler that reaches for Postgres fails.
       - name: Contract tests (no database)
+        env:
+          EXPORT_REQUIRE_BINARIES: '1'
         run: |
           env -u DATABASE_URL -u NEON_DATABASE_URL npm test
           echo "contract exit: $?" >> "$GITHUB_STEP_SUMMARY"

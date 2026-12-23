@@ -9,7 +9,7 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['tests/contract/**/*.test.ts'],
+    include: ['tests/contract/**/*.test.ts', 'tests/export/**/*.test.ts'],
     environment: 'node',
     env: {
       NODE_ENV: 'test',
