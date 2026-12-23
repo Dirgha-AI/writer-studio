@@ -28,9 +28,10 @@ vi.mock('../../src/services/user-docs', () => ({
   searchUserDocs: async () => [],
 }));
 
-// Routers register their own segment and are mounted under a segment of the same
-// name, so the effective path repeats it. Verified in routing.contract.test.ts.
-const DOCS = '/api/writer/documents/documents';
+// Canonical path. The doubled form this file used to assert
+// (`/api/writer/documents/documents`) still answers and is covered by
+// routing.contract.test.ts — it is the 0.1.x mount kept for compatibility.
+const DOCS = '/api/writer/documents';
 
 const DOC_ROW = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -159,7 +160,7 @@ describe('documents contract', () => {
     expect(fakeDb.issued(/UPDATE writer_documents SET deleted_at = NOW\(\)/)).toBe(true);
   });
 
-  it('surfaces a database failure instead of inventing an empty list', async () => {
+  it('the detail route surfaces a database failure', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     fakeDb.on(/ALTER TABLE writer_documents/, () => noRows());
     fakeDb.on(/FROM writer_documents WHERE id = \$1 AND user_id = \$2/, () => {
@@ -168,9 +169,36 @@ describe('documents contract', () => {
 
     const res = await app.request(`${DOCS}/${DOC_ROW.id}`, { headers: auth() });
 
-    // The list route swallows errors; the detail route does not. Losing data
-    // silently is the failure this suite exists to make visible.
     expect(res.status).toBe(500);
     expect(logged).toHaveBeenCalled();
+  });
+
+  it('the list route reports a database failure instead of an empty library', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fakeDb.on(/ALTER TABLE writer_documents/, () => noRows());
+    fakeDb.on(/FROM writer_documents WHERE user_id = \$1 AND doc_type = 'tiptap'/, () => {
+      throw dbError('08006', 'connection failure');
+    });
+
+    const res = await app.request(DOCS, { headers: auth() });
+
+    // `.catch(() => ({ rows: [] }))` used to turn a dead connection into "you
+    // have no documents". A 500 with a reason is the honest answer.
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({
+      error: 'Failed to list documents',
+      detail: 'connection failure',
+    });
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it('answers on the legacy doubled path too', async () => {
+    fakeDb.on(/ALTER TABLE writer_documents/, () => noRows());
+    fakeDb.on(/FROM writer_documents WHERE user_id = \$1 AND doc_type = 'tiptap'/, () => rows(DOC_ROW));
+
+    const res = await app.request('/api/writer/documents/documents', { headers: auth() });
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any[])[0].id).toBe(DOC_ROW.id);
   });
 });

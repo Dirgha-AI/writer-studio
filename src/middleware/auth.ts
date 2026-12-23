@@ -3,8 +3,13 @@
  *
  * Supports three strategies:
  *   1. Bearer token matched against WRITER_API_KEYS env var (comma-separated)
- *   2. X-User-Id header (for trusted internal callers)
+ *   2. X-User-Id header, only when WRITER_TRUST_PROXY=true (trusted gateway)
  *   3. Open mode (set WRITER_OPEN=true)
+ *
+ * X-User-Id is a caller-supplied identity with no signature behind it. Behind a
+ * gateway that strips it from inbound requests and re-sets it, that is fine;
+ * exposed to the internet it lets anyone act as anyone. So it is ignored unless
+ * the deployment opts in with WRITER_TRUST_PROXY=true.
  *
  * Replace with your own auth (Supabase, Firebase, Better-auth, etc.)
  */
@@ -26,14 +31,21 @@ const API_KEYS = new Set(
 
 const OPEN_MODE = process.env.WRITER_OPEN === 'true';
 
+/** Read at call time so a test can flip it without reloading the module. */
+export function trustsProxyHeader(): boolean {
+  return process.env.WRITER_TRUST_PROXY === 'true';
+}
+
 export async function getUser(c: Context): Promise<AuthUser | null> {
   if (OPEN_MODE) {
     return { id: 'anonymous', email: 'anonymous@local', role: 'user', plan: 'free' };
   }
 
-  const userId = c.req.header('x-user-id');
-  if (userId) {
-    return { id: userId, email: `${userId}@internal`, role: 'user', plan: 'pro' };
+  if (trustsProxyHeader()) {
+    const userId = c.req.header('x-user-id');
+    if (userId) {
+      return { id: userId, email: `${userId}@internal`, role: 'user', plan: 'pro' };
+    }
   }
 
   const authHeader = c.req.header('authorization') || '';

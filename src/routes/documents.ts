@@ -35,11 +35,28 @@ documentsRoutes.get('/documents', async (c) => {
   const user = await getUser(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   await ensureSchema();
-  const r = await neonQuery(
-    `SELECT * FROM writer_documents WHERE user_id = $1 AND doc_type = 'tiptap' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 100`,
-    [user.id]
-  ).catch(() => ({ rows: [] }));
-  return c.json(r.rows.map(normalise));
+  try {
+    const r = await neonQuery(
+      `SELECT * FROM writer_documents WHERE user_id = $1 AND doc_type = 'tiptap' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 100`,
+      [user.id]
+    );
+    return c.json(r.rows.map(normalise));
+  } catch (err: any) {
+    // A broken connection must not look like an empty library.
+    console.error('[writer/documents] list failed:', err?.message || err);
+    return c.json({ error: 'Failed to list documents', detail: err?.message }, 500);
+  }
+});
+
+// Registered before /documents/:id, or Hono reads "search" as a document id.
+documentsRoutes.get('/documents/search', async (c) => {
+  const user = await getUser(c);
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const q = c.req.query('q')?.trim()
+  if (!q) return c.json({ error: 'q is required' }, 400)
+  const { searchUserDocs } = await import('../services/user-docs')
+  const results = await searchUserDocs(user.id, q, 8)
+  return c.json({ results })
 });
 
 documentsRoutes.get('/documents/:id', async (c) => {
@@ -320,17 +337,6 @@ documentsRoutes.post('/sync', async (c) => {
   }
 });
 
-// GET /documents/search?q=... — semantic search across user's indexed docs
-documentsRoutes.get('/documents/search', async (c) => {
-  const user = await getUser(c);
-  if (!user) return c.json({ error: 'Unauthorized' }, 401);
-  const q = c.req.query('q')?.trim()
-  if (!q) return c.json({ error: 'q is required' }, 400)
-  const { searchUserDocs } = await import('../services/user-docs')
-  const results = await searchUserDocs(user.id, q, 8)
-  return c.json({ results })
-});
-
 const TEMPLATES = [
   // ── Academic ──────────────────────────────────────────────────────────────
   { id: 'academic-paper', name: 'Academic Paper', description: 'Standard academic paper with abstract, introduction, methods, results, conclusion.', category: 'academic', preview: '', content: '<h1>Title of Your Paper</h1><p><em>Author Name, Institution</em></p><h2>Abstract</h2><p>Summarize your research in 150–300 words. State the problem, methods, key findings, and conclusions.</p><h2>1. Introduction</h2><p>Introduce the research problem and its significance. Review relevant literature and state your hypothesis or research questions.</p><h2>2. Methods</h2><p>Describe your research methodology, data collection, and analysis approach.</p><h2>3. Results</h2><p>Present your findings with supporting data, tables, or figures.</p><h2>4. Discussion</h2><p>Interpret your results. Compare with existing literature. Discuss limitations and implications.</p><h2>5. Conclusion</h2><p>Summarize key findings and suggest directions for future research.</p><h2>References</h2><p>List your references in the appropriate citation style.</p>', icon: 'GraduationCap', is_featured: true, usage_count: 0 },
@@ -384,11 +390,16 @@ documentsRoutes.get('/drafts', async (c) => {
   const user = await getUser(c);
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   await ensureSchema();
-  const r = await neonQuery(
-    `SELECT * FROM writer_documents WHERE user_id = $1 AND doc_type = 'tiptap' ORDER BY updated_at DESC LIMIT 50`,
-    [user.id]
-  ).catch(() => ({ rows: [] }));
-  return c.json({ drafts: r.rows });
+  try {
+    const r = await neonQuery(
+      `SELECT * FROM writer_documents WHERE user_id = $1 AND doc_type = 'tiptap' ORDER BY updated_at DESC LIMIT 50`,
+      [user.id]
+    );
+    return c.json({ drafts: r.rows });
+  } catch (err: any) {
+    console.error('[writer/documents/drafts] list failed:', err?.message || err);
+    return c.json({ error: 'Failed to list drafts', detail: err?.message }, 500);
+  }
 });
 
 documentsRoutes.get('/drafts/:id', async (c) => {

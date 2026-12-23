@@ -115,15 +115,26 @@ describe.skipIf(!hasDb)('migrated schema', () => {
     await query('DELETE FROM writer_references WHERE user_id = $1', [USER]);
   });
 
-  it('reports the route/schema disagreements this migration deliberately does not paper over', async () => {
-    // rbac.ts:298 selects i.type, but writing_project_items has item_type.
-    await expect(
-      query('SELECT i.id FROM writing_project_items i WHERE i.type IS NOT NULL LIMIT 1')
-    ).rejects.toMatchObject({ code: '42703' });
+  it('answers the workspace-documents query the RBAC route issues', async () => {
+    // The route used to select i.type (a column that does not exist; the table
+    // has item_type) and p.name (the table has title), so Postgres answered
+    // 42703 and the caller got a 500. Both statements below are the ones the
+    // handler now issues, with the aliases that keep the JSON shape stable.
+    const { rows } = await query(
+      `SELECT i.id, i.item_type AS type, p.title AS project_name
+         FROM writing_project_items i
+         JOIN writing_projects p ON p.id = i.project_id
+        LIMIT 0`
+    );
+    expect(rows).toEqual([]);
 
-    // rbac.ts:304 selects p.name, but writing_projects has title.
+    // The columns the old query invented are still absent — the fix belongs in
+    // the route, not in a migration that adds columns nothing writes.
     await expect(
-      query('SELECT p.name FROM writing_projects p LIMIT 1')
+      query('SELECT i.type FROM writing_project_items i LIMIT 0')
+    ).rejects.toMatchObject({ code: '42703' });
+    await expect(
+      query('SELECT p.name FROM writing_projects p LIMIT 0')
     ).rejects.toMatchObject({ code: '42703' });
   });
 });

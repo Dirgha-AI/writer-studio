@@ -13,7 +13,9 @@ import { query } from '../../src/services/neon';
 
 const hasDb = Boolean(process.env.DATABASE_URL || process.env.NEON_DATABASE_URL);
 const USER = 'w18-int-documents';
-const DOCS = '/api/writer/documents/documents';
+// Canonical path. The doubled 0.1.x path is exercised separately below.
+const DOCS = '/api/writer/documents';
+const LEGACY_DOCS = '/api/writer/documents/documents';
 
 let app: TestApp;
 
@@ -83,6 +85,16 @@ describe.skipIf(!hasDb)('documents against Postgres', () => {
 
     const { rows } = await query('SELECT deleted_at FROM writer_documents WHERE id = $1', [doc.id]);
     expect(rows[0].deleted_at).not.toBeNull();
+  });
+
+  it('serves the same list on the legacy doubled path', async () => {
+    const created = await app.request(DOCS, jsonAs(USER, { title: 'Legacy path', content: '' }));
+    expect(created.status).toBe(201);
+
+    const res = await app.request(LEGACY_DOCS, { headers: asUser(USER) });
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any[]).map((d) => d.title)).toContain('Legacy path');
   });
 
   it('keeps one user’s document invisible to another', async () => {

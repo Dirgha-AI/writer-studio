@@ -295,13 +295,13 @@ rbacRoutes.get('/workspaces/:workspaceId/documents', async (c) => {
       `SELECT
          i.id,
          i.title,
-         i.type,
+         i.item_type    AS type,
          i.status,
          i.word_count,
          i.created_at,
          i.updated_at,
          p.id           AS project_id,
-         p.name         AS project_name,
+         p.title        AS project_name,
          m.user_id      AS author_id,
          pr.full_name   AS author_name
        FROM writing_project_items i

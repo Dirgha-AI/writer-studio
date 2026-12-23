@@ -17,6 +17,9 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       WRITER_API_KEYS: 'w18-test-key',
+      // These suites act as several users by sending X-User-Id.
+      WRITER_TRUST_PROXY: 'true',
+      WRITER_BILLING_ENABLED: 'false',
     },
     testTimeout: 30_000,
     hookTimeout: 30_000,
