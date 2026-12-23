@@ -23,7 +23,7 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 | **Binder** | `/api/writer/projects/:projectId/items` | Scrivener-style nested chapter/scene tree |
 | **Drafts** | `/api/writer/items/:itemId/drafts` | Saved AI drafts per item |
 | **Evaluations** | `/api/writer/evaluate`, `/api/writer/projects/:projectId/items/:itemId/evaluations` | AI evaluation + revision suggestions |
-| **Versions** | `/api/writer/documents/:id/versions` | Document version history |
+| **Versions** | `/api/writer/documents/:id/versions`, `/api/writer/versions/documents/:id/versions` | Version history: block-store drafts and document snapshots |
 | **Export** | `/api/writer/documents/:id/export/:format` | PDF, DOCX, Markdown, HTML, LaTeX, EPUB |
 | **RAG** | `/api/writer/rag` | PDF upload + Qdrant vector search + AI chat over docs |
 | **References** | `/api/writer/references` | Citation manager (BibTeX import, DOI fetch) |

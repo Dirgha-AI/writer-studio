@@ -68,6 +68,13 @@ describe('route registration', () => {
     expect(res.status).toBe(401);
   });
 
+  it('keeps the version-history router on its own prefix, since documents.ts owns the alias', async () => {
+    // Both routers register GET /documents/:id/versions; only one can live at
+    // /api/writer, so versions.ts stays at /api/writer/versions.
+    const res = await app.request('/api/writer/versions/documents/abc/versions');
+    expect(res.status).toBe(401);
+  });
+
   it('reads the legacy list URL as the list, not as a document called "documents"', async () => {
     fakeDb.on(/ALTER TABLE writer_documents/, () => noRows());
     fakeDb.on(/FROM writer_documents WHERE user_id = \$1 AND doc_type = 'tiptap'/, () =>

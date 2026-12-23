@@ -44,6 +44,8 @@ import { filmStudioRoutes } from './routes/film-studio';
  * document whose id is "documents".
  *
  * tests/contract/routing.contract.test.ts pins both shapes and this ordering.
+ *
+ * `versions.ts` is the exception (see LEGACY_ONLY below).
  */
 const ROUTERS: Array<[legacyPrefix: string, router: Hono]> = [
   ['/api/writer/documents', documentsRoutes],
@@ -51,7 +53,6 @@ const ROUTERS: Array<[legacyPrefix: string, router: Hono]> = [
   ['/api/writer/binder-items', binderItemRoutes],
   ['/api/writer/drafts', draftRoutes],
   ['/api/writer/evaluations', evaluationRoutes],
-  ['/api/writer/versions', versionsRoutes],
   ['/api/writer/export', exportRoutes],
   ['/api/writer/rag', ragRoutes],
   ['/api/writer/references', referencesRoutes],
@@ -73,6 +74,20 @@ const ROUTERS: Array<[legacyPrefix: string, router: Hono]> = [
 ];
 
 /**
+ * `versions.ts` keeps its own prefix and is not aliased.
+ *
+ * It registers `GET|POST /documents/:id/versions`, and `documents.ts` already
+ * serves that exact method+path from `writer_versions` (the block-store
+ * multi-model drafts). Mounting both at `/api/writer` would register the same
+ * route twice, so the version-history routes stay where they are:
+ * `/api/writer/versions/documents/:id/versions`. `GET /api/writer/documents/:id/versions`
+ * still answers — from `documents.ts`.
+ */
+const LEGACY_ONLY: Array<[legacyPrefix: string, router: Hono]> = [
+  ['/api/writer/versions', versionsRoutes],
+];
+
+/**
  * Build the Writer Studio HTTP app without binding a port.
  *
  * Tests import this so handlers run in-process; `server.ts` calls it and serves.
@@ -91,7 +106,7 @@ export function createApp() {
 
   app.get('/api/health', (c) => c.json({ status: 'ok', service: 'writer-studio', version: '0.1.0' }));
 
-  for (const [legacyPrefix, router] of ROUTERS) app.route(legacyPrefix, router);
+  for (const [legacyPrefix, router] of [...ROUTERS, ...LEGACY_ONLY]) app.route(legacyPrefix, router);
   for (const [, router] of ROUTERS) app.route('/api/writer', router);
 
   return app;
