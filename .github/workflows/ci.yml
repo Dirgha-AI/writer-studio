@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test, typecheck, migrate
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: writer
+          POSTGRES_PASSWORD: writer
+          POSTGRES_DB: writer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Contract tests run with no database at all. DATABASE_URL is
+      # deliberately unset here so a handler that reaches for Postgres fails.
+      - name: Contract tests (no database)
+        run: |
+          env -u DATABASE_URL -u NEON_DATABASE_URL npm test
+          echo "contract exit: $?" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Migrate an empty database from scratch
+        env:
+          DATABASE_URL: postgres://writer:writer@localhost:5432/writer_test
+        run: |
+          set -o pipefail
+          npm run db:migrate
+          echo "migrate exit: $?" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Re-run migrations (must be a recorded no-op)
+        env:
+          DATABASE_URL: postgres://writer:writer@localhost:5432/writer_test
+        run: npm run db:migrate
+
+      - name: Integration tests against Postgres
+        env:
+          DATABASE_URL: postgres://writer:writer@localhost:5432/writer_test
+        run: npm run test:integration
