@@ -10,7 +10,7 @@
 </div>
 ---
 
-Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, or LaTeX.
+Writer Studio is one workspace for the long form: papers, novels, screenplays, research notes. Outline in a Binder, draft in a real editor, talk to a research agent, dictate a chapter, export clean to PDF, DOCX, or Markdown.
 
 Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVIDIA). Part of the [Dirgha AI OS](https://github.com/Dirgha-AI/Rama-I-Dirgha-AI-OS).
 
@@ -24,7 +24,7 @@ Open-source. Self-hostable. Pluggable AI providers (Anthropic, OpenAI, Groq, NVI
 | **Drafts** | `/api/writer/drafts` | Saved AI drafts per document |
 | **Evaluations** | `/api/writer/evaluations` | AI manuscript evaluation + revision suggestions |
 | **Versions** | `/api/writer/versions` | Document version history |
-| **Export** | `/api/writer/export` | PDF, DOCX, Markdown, LaTeX, EPUB |
+| **Export** | `/api/writer/export` | PDF, DOCX, Markdown, HTML; BibTeX from the reference library |
 | **RAG** | `/api/writer/rag` | PDF upload + Qdrant vector search + AI chat over docs |
 | **References** | `/api/writer/references` | Citation manager (BibTeX import, DOI fetch) |
 | **Research Items** | `/api/writer/research-items` | Web search, source analysis, AI synthesis |
