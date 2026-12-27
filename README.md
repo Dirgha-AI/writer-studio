@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="assets/banner.png" alt="Writer Studio for long-form drafting, research, citations, revision, and export" width="100%">
 
 # Writer Studio
 
